@@ -17,3 +17,26 @@ def post_predict(payload: dict) -> float:
         raise ValueError(f"Invalid input: {r.json().get('detail')}")
     r.raise_for_status()
     return r.json()["prediction"]
+
+
+def get_history(params: dict) -> list[dict]:
+    response = requests.get(f"{API_URL}/history", params=params, timeout=10)
+    response.raise_for_status()
+    return response.json()
+
+
+def get_history_record(record_id: int) -> dict:
+    response = requests.get(f"{API_URL}/history/{record_id}", timeout=10)
+    response.raise_for_status()
+    return response.json()
+
+
+def predict_saved_listing(record_id: int) -> float:
+    response = requests.post(f"{API_URL}/history/{record_id}/predict", timeout=10)
+    response.raise_for_status()
+    return response.json()["prediction"]
+
+
+def delete_history_record(record_id: int):
+    response = requests.delete(f"{API_URL}/history/{record_id}", timeout=10)
+    response.raise_for_status()

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 # ---- feature/prediction ----
@@ -13,3 +15,10 @@ class HouseFeatures(BaseModel):
 
 class PredictionResponse(BaseModel):
     prediction: float
+
+
+class PredictionRecord(BaseModel):
+    id: int
+    features: HouseFeatures
+    predicted_price: float
+    created_at: datetime
