@@ -12,30 +12,35 @@ except requests.RequestException:
     st.stop()
 
 with st.form("predict_form"):
-    # DATASET: widgets must match HouseFeatures in src/models.py
-    neighborhood = st.selectbox("Neighborhood", options["categories"]["neighborhood"])
-    gr_liv_area = st.number_input("Living area (sq ft)", 300, 6000, 1500, step=50)
-    total_bsmt_sf = st.number_input("Basement area (sq ft)", 0, 6500, 800, step=50)
-    year_built = st.number_input("Year built", 1800, 2026, 1975)
-    overall_qual = st.slider("Overall quality (1 = poor, 10 = excellent)", 1, 10, 5)
-    col1, col2, col3 = st.columns(3)
-    bedroom_abvgr = col1.slider("Bedrooms", 0, 10, 3)
-    full_bath = col2.slider("Full baths", 0, 5, 1)
-    garage_cars = col3.slider("Garage (cars)", 0, 5, 1)
-    submitted = st.form_submit_button("Predict")
+    # Widgets must match HouseFeatures in src/models.py
+    zip_code = st.selectbox("Zip code", options["zip_codes"])
+    property_type = st.selectbox(
+        "Property type", options["property_types"],
+        format_func=lambda t: {"R1": "Single family", "CD": "Condo"}.get(t, t),
+    )
+    living_area_sqft = st.number_input("Living area (sq ft)", 200, 10000, 1200)
+    year_built = st.number_input("Year built", 1800, 2026, 1950)
+    bedrooms = st.slider("Bedrooms", 0, 10, 2)
+    full_baths = st.slider("Full baths", 0, 8, 1)
+    half_baths = st.slider("Half baths", 0, 5, 0)
+    submitted = st.form_submit_button("Predict price")
 
 if submitted:
     payload = {
-        "gr_liv_area": gr_liv_area, "overall_qual": overall_qual, "year_built": year_built,
-        "total_bsmt_sf": total_bsmt_sf, "garage_cars": garage_cars, "full_bath": full_bath,
-        "bedroom_abvgr": bedroom_abvgr, "neighborhood": neighborhood,
+        "living_area_sqft": living_area_sqft,
+        "bedrooms": bedrooms,
+        "full_baths": full_baths,
+        "half_baths": half_baths,
+        "year_built": year_built,
+        "zip_code": zip_code,
+        "property_type": property_type,
     }
     try:
         price = post_predict(payload)
         st.metric("Predicted sale price", f"${price:,.0f}")
         mae = options["test_metrics"]["mae"]
         st.caption(f"Typical error on held-out sales: about ±${mae:,.0f} (MAE). "
-                   "Based on Ames, Iowa sales from 2006-2010.")
+                   "Based on Boston sales from 2023-2025.")
     except ValueError as e:
         st.error(str(e))
     except requests.RequestException:

@@ -1,15 +1,15 @@
 import sqlite3
 from pathlib import Path
 
-from data_pipeline import clean_ames, load_ames
+from data_pipeline import clean_housing, load_housing
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "ames.db"
+DB_PATH = ROOT / "data" / "boston.db"
 
 
 def build_database():
     """Create data/ames.db from the CSV (cleaned by data_pipeline)."""
-    df = clean_ames(load_ames())
+    df = clean_housing(load_housing())
     conn = sqlite3.connect(DB_PATH)
     df.to_sql("houses", conn, if_exists="replace", index=False)
     conn.close()

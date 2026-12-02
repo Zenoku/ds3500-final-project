@@ -4,14 +4,14 @@ from fastapi import FastAPI, HTTPException
 
 from src import (
     DB_PATH, HouseFeatures, ModelNotFoundError, PredictionResponse,
-    build_database, get_info, get_neighborhoods, predict_price,
+    build_database, get_info, get_zip_codes, predict_price,
 )
 
 # Build the SQLite database from the CSV the first time the API starts.
 if not DB_PATH.exists():
     build_database()
 
-app = FastAPI(title="Ames House Price API")
+app = FastAPI(title="Boston House Price API")
 
 
 # ---------------- P1: price prediction ----------------
@@ -20,11 +20,11 @@ def predict_options():
     """Neighborhoods (from SQLite) and model metrics, for the Streamlit form."""
     try:
         info = get_info()
-        neighborhoods = get_neighborhoods()
     except (ModelNotFoundError, FileNotFoundError, sqlite3.OperationalError) as e:
         raise HTTPException(status_code=503, detail=str(e))
     return {
-        "categories": {"neighborhood": neighborhoods},
+        "zip_codes": get_zip_codes(),
+        "property_types": info["categories"]["property_type"],
         "test_metrics": info["test"],
         "best_model": info["best_model"],
     }
@@ -40,8 +40,8 @@ def predict(features: HouseFeatures):
     data = features.model_dump()
     # Reject category values the model never saw (clearer than a silent bad prediction).
     for col, allowed in info["categories"].items():
-        if str(data[col]) not in allowed:
-            raise HTTPException(status_code=422, detail=f"Unknown {col}: {data[col]!r}")
+        if data[col] not in allowed:
+            raise HTTPException(status_code=422, detail=f"Unknown {col}: {data[col]}")
 
     price = predict_price(data)
     return PredictionResponse(prediction=round(price, 2))

@@ -1,10 +1,9 @@
 from pathlib import Path
-
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-CSV_PATH = ROOT / "data" / "AmesHousing.csv"
+CSV_PATH = ROOT / "data" / "boston_housing_model_ready.csv"
 
-def load_ames(path=CSV_PATH):
-    """Read the raw Ames CSV. PID is read as text to keep its leading zeros."""
-    return pd.read_csv(path, dtype={"PID": str})
+
+def load_housing(path: Path = CSV_PATH) -> pd.DataFrame:
+    return pd.read_csv(path, dtype={"property_id": str, "zip_code": str})

@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 from data_pipeline import (
-    CATEGORICAL_FEATURES, FEATURES, NUMERIC_FEATURES, TARGET, clean_ames, load_ames,
+    CATEGORICAL_FEATURES, FEATURES, NUMERIC_FEATURES, TARGET, clean_housing, load_housing,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,12 +41,10 @@ def evaluate(model, df):
 
 
 def main():
-    df = clean_ames(load_ames())
-
-    # 60% train / 20% validation / 20% test
-    train, rest = train_test_split(df, test_size=0.4, random_state=42)
-    val, test = train_test_split(rest, test_size=0.5, random_state=42)
-    print(f"rows: train={len(train)} val={len(val)} test={len(test)}")
+    df = clean_housing(load_housing())
+    train = df[df["split"] == "train"]
+    val = df[df["split"] == "validation"]
+    test = df[df["split"] == "test"]
 
     candidates = {
         "linear_regression": make_model(LinearRegression()),
@@ -71,7 +69,7 @@ def main():
         "numeric_features": NUMERIC_FEATURES,
         "categorical_features": CATEGORICAL_FEATURES,
         "features": FEATURES,
-        "categories": {c: sorted(df[c].astype(str).unique().tolist()) for c in CATEGORICAL_FEATURES},
+        "categories": {c: sorted(df[c].unique().tolist()) for c in CATEGORICAL_FEATURES},
         "price_range": [float(df[TARGET].min()), float(df[TARGET].max())],
     }
 
