@@ -23,7 +23,7 @@ The API imports the checked-in `data/BostonHousing.csv` into `data/boston.db` on
 ## Pages
 
 - **Predict Price:** choose an actual Boston address to locate the property, edit area, bedrooms, full/half baths and construction year, then estimate and save.
-- **Prediction History:** retrieve, filter by ZIP/date, replay or delete saved inputs. Each row records the model ID. Existing Ames history stays in its separate database.
+- **Prediction History:** retrieve, filter by ZIP/date, replay or delete saved inputs. Select two saved estimates to see the price difference and changed inputs. Each row records the model ID. Existing Ames history stays in its separate database.
 - **Model Insights:** held-out MAE, RMSE, R², permutation importance and predicted-versus-actual plot from the exact served model.
 - **Comparable Homes:** SQLite queries for same ZIP, property type and bedrooms within an area tolerance. Prices shown are recorded sales.
 - **Property Map:** select a home and see two similar historical sales as pins, street labels, zoom/pan, an aerial panel and Street View link. Estimate the selected home directly from its stored SQLite inputs.
@@ -46,3 +46,7 @@ python -m pytest -q
 ```
 
 The original Ames CSV, model and training script (`model/train_ames.py`) remain for reference. Earlier standalone `person3.api`, `person3.ui` and `docs/PERSON3.md` describe the legacy Ames prototype; the current combined app is **`main:app` plus `app/streamlit_app.py`**. Do not mix dependencies from `requirements-person3.txt` with the combined application's root requirements.
+
+## Prediction history contribution
+
+Jiayuan Yang implemented prediction history and saved estimate comparison. The tests are in `tests/test_history.py` and `tests/test_history_comparison.py`.
