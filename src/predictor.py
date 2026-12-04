@@ -1,38 +1,41 @@
 import json
+import math
 from pathlib import Path
-
 import joblib
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "model" / "model.joblib"
-METRICS_PATH = ROOT / "model" / "metrics.json"
-
-_cache = {}  # filled on first use, so the files are read only once
-
+MODEL_PATH = ROOT / "model/boston/model.joblib"
+METRICS_PATH = ROOT / "model/boston/metrics.json"
+REPORT_PATH = ROOT / "model/boston/model_info.json"
+_cache = {}
 
 class ModelNotFoundError(Exception):
-    """Raised when model.joblib or metrics.json has not been created yet."""
-
+    """Boston model missing or model/report versions do not agree."""
 
 def _load():
-    """Load the model and metrics once; return (model, info)."""
-    if not _cache:
-        if not MODEL_PATH.exists() or not METRICS_PATH.exists():
-            raise ModelNotFoundError("Model files not found. Run: python -m model.train")
-        _cache["model"] = joblib.load(MODEL_PATH)
-        _cache["info"] = json.loads(METRICS_PATH.read_text())
-    return _cache["model"], _cache["info"]
+    try:
+        signature = (str(MODEL_PATH), MODEL_PATH.stat().st_mtime_ns,
+                     str(METRICS_PATH), METRICS_PATH.stat().st_mtime_ns)
+        if _cache.get("signature") != signature:
+            bundle = joblib.load(MODEL_PATH)
+            info = json.loads(METRICS_PATH.read_text())
+            if (bundle["model_id"] != info["model_id"] or bundle["dataset"] != info["dataset"]
+                    or bundle["features"] != info["features"] or not info["model_id"].startswith("boston-")):
+                raise ValueError("Boston model and metadata do not match.")
+            _cache.clear()
+            _cache.update(model=bundle["model"], info=info, signature=signature)
+        return _cache["model"], _cache["info"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ModelNotFoundError("Boston model unavailable or inconsistent. Run python -m model.train.") from error
 
+def get_info():
+    return _load()[1]
 
-def get_info() -> dict:
-    """Feature names, allowed categories and metrics saved by train.py."""
-    _, info = _load()
-    return info
-
-
-def predict(features: dict) -> float:
-    """features: {feature_name: value}. Returns the predicted price in dollars."""
+def predict(features):
     model, info = _load()
     row = pd.DataFrame([features])[info["features"]]
-    return float(model.predict(row)[0])
+    price = float(model.predict(row)[0])
+    if not math.isfinite(price) or price <= 0:
+        raise ValueError("These features did not produce a valid price.")
+    return price

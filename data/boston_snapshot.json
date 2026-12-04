@@ -1,0 +1,33 @@
+{
+  "sources": [
+    "https://gisportal.boston.gov/arcgis/rest/services/Assessing/properties_boston_gov/FeatureServer/11",
+    "https://gisportal.boston.gov/arcgis/rest/services/Assessing/properties_boston_gov/FeatureServer/0"
+  ],
+  "retrieved_at_utc": "2026-12-02T01:02:26.563542+00:00",
+  "model_ready_rows": 11358,
+  "model_ready_type_counts": {
+    "CD": 9298,
+    "R1": 2060
+  },
+  "model_ready_year_counts": {
+    "2023": 4045,
+    "2024": 4096,
+    "2025": 3217
+  },
+  "date_range": [
+    "2023-01-03",
+    "2025-10-30"
+  ],
+  "limitations": [
+    "Latest sale per property, not full transaction history.",
+    "FY26 attributes may postdate sale: retrospective estimation, not proven time-correct forecasting.",
+    "Price/area bounds and review flags are project heuristics, not certified arms-length sale validation.",
+    "Same date and price may be legitimate: flagged rows retained separately.",
+    "No assessment values, IDs, address or price-derived columns should be model features.",
+    "Coordinates are parcel centroids; condos may share locations. Not active listings."
+  ],
+  "csv": "data/BostonHousing.csv",
+  "sha256": "b470c00a9926efb344a86b05be00240197c4eb9a10b52110f460815feb9e6d5a",
+  "preparation_script": "scripts/prepare_boston.py",
+  "note": "Conservative model-ready snapshot; review/excluded/raw files remain in the separately distributed audited dataset bundle."
+}

@@ -1,23 +1,20 @@
+import os
 import sqlite3
 from pathlib import Path
-
-from data_pipeline import clean_housing, load_housing
+from data_pipeline.boston import CSV_PATH, load_boston
+from scripts.import_boston import import_boston
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "boston.db"
-
+DB_PATH = Path(os.environ.get("BOSTON_DB_PATH", ROOT / "data/boston.db"))
 
 def build_database():
-    """Create data/ames.db from the CSV (cleaned by data_pipeline)."""
-    df = clean_housing(load_housing())
-    conn = sqlite3.connect(DB_PATH)
-    df.to_sql("houses", conn, if_exists="replace", index=False)
-    conn.close()
-
+    """Rebuild Boston homes only; prediction history is preserved. Ames DB is untouched."""
+    load_boston()
+    import_boston(CSV_PATH, DB_PATH)
 
 def get_connection():
-    if not DB_PATH.exists():  # sqlite3.connect would silently create an empty file
-        raise FileNotFoundError("Database not found. Run the API once to build it.")
+    if not DB_PATH.exists():
+        raise FileNotFoundError("Boston database missing. Start the API to build it.")
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn

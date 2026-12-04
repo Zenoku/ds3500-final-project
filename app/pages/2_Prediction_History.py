@@ -10,11 +10,12 @@ from app.api_client import (
     predict_saved_listing,
 )
 
+st.set_page_config(page_title="Boston · Prediction History", layout="wide")
 st.title("Prediction history")
 
 with st.sidebar:
     st.header("Filter history")
-    neighborhood = st.text_input("Neighborhood").strip()
+    zip_code = st.text_input("ZIP code").strip()
     start_date = st.date_input("From (UTC)", value=None)
     end_date = st.date_input("Through (UTC)", value=None)
 
@@ -49,8 +50,8 @@ if start_date and end_date and start_date > end_date:
     st.stop()
 
 params = {}
-if neighborhood:
-    params["neighborhood"] = neighborhood
+if zip_code:
+    params["zip_code"] = zip_code
 if start_date:
     params["start_date"] = start_date.isoformat()
 if end_date:
@@ -70,6 +71,7 @@ table = pd.DataFrame(
     {
         "id": record["id"],
         "created_at": record["created_at"],
+        "model_id": record["model_id"],
         "predicted_price": record["predicted_price"],
         **record["features"],
     }
@@ -85,6 +87,66 @@ st.dataframe(
         "predicted_price": st.column_config.NumberColumn("Predicted price", format="dollar"),
     },
 )
+st.subheader("Compare saved predictions")
+if len(records) < 2:
+    st.caption("At least two predictions must match the current filters to compare them.")
+else:
+    records_by_id = {record["id"]: record for record in records}
+
+    def comparison_label(listing_id: int) -> str:
+        record = records_by_id[listing_id]
+        return (
+            f"#{listing_id} · ZIP {record['features']['zip_code']}"
+            f" · ${record['predicted_price']:,.2f}"
+        )
+
+    selected = st.multiselect(
+        "Saved estimates",
+        options=list(records_by_id),
+        format_func=comparison_label,
+        max_selections=2,
+        placeholder="Select two estimates",
+        help="The first selection is the baseline. The price difference is the second minus the first.",
+    )
+    if len(selected) == 2:
+        baseline, comparison = (records_by_id[listing_id] for listing_id in selected)
+        baseline_price = baseline["predicted_price"]
+        comparison_price = comparison["predicted_price"]
+        difference = round(comparison_price - baseline_price, 2)
+
+        baseline_col, comparison_col, difference_col = st.columns(3)
+        baseline_col.metric(f"Baseline #{baseline['id']}", f"${baseline_price:,.2f}")
+        comparison_col.metric(f"Comparison #{comparison['id']}", f"${comparison_price:,.2f}")
+        sign = "+" if difference > 0 else "−" if difference < 0 else ""
+        difference_col.metric("Price difference", f"{sign}${abs(difference):,.2f}")
+
+        if baseline["model_id"] != comparison["model_id"]:
+            st.caption("These estimates were saved using different model versions.")
+
+        feature_labels = {
+            "living_area_sqft": "Living area (sq ft)",
+            "bedrooms": "Bedrooms",
+            "full_baths": "Full bathrooms",
+            "half_baths": "Half bathrooms",
+            "year_built": "Year built",
+            "zip_code": "ZIP code",
+            "property_type": "Property type",
+            "latitude": "Latitude",
+            "longitude": "Longitude",
+        }
+        st.dataframe(
+            [
+                {
+                    "Input": label,
+                    f"Baseline #{baseline['id']}": str(baseline["features"][field]),
+                    f"Comparison #{comparison['id']}": str(comparison["features"][field]),
+                    "Changed": baseline["features"][field] != comparison["features"][field],
+                }
+                for field, label in feature_labels.items()
+            ],
+            hide_index=True,
+        )
+
 st.subheader("Predicted prices over time")
 chart = (
     alt.Chart(table)

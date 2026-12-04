@@ -1,8 +1,21 @@
+# Local environments and generated files
 .venv/
-*.pyc
-
-# data/
-data/*.db
 venv/
 __pycache__/
 .pytest_cache/
+*.pyc
+.DS_Store
+.env
+.streamlit/secrets.toml
+*.sqlite3
+*.sqlite3-*
+*.db
+models/*.json
+models/*.joblib
+models/*.pkl
+data/raw/*
+!data/raw/.gitkeep
+
+# Shared application SQLite files
+data/*.db
+data/coordinate_coverage.json

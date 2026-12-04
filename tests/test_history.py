@@ -8,14 +8,9 @@ from src.history import initialize_history
 
 client = TestClient(main.app)
 FEATURES = {
-    "gr_liv_area": 1500,
-    "overall_qual": 6,
-    "year_built": 1975,
-    "total_bsmt_sf": 800,
-    "garage_cars": 2,
-    "full_bath": 2,
-    "bedroom_abvgr": 3,
-    "neighborhood": "CollgCr",
+    "living_area_sqft": 1500, "bedrooms": 3, "full_baths": 2, "half_baths": 0,
+    "year_built": 1975, "latitude": 42.35, "longitude": -71.08,
+    "zip_code": "02118", "property_type": "CD",
 }
 
 
@@ -44,8 +39,8 @@ def test_prediction_round_trip():
 
 
 def test_history_filters_and_invalid_dates():
-    for neighborhood in ("CollgCr", "NAmes"):
-        response = client.post("/predict", json={**FEATURES, "neighborhood": neighborhood})
+    for zip_code in ("02118", "02119"):
+        response = client.post("/predict", json={**FEATURES, "zip_code": zip_code})
         assert response.status_code == 200, response.text
 
     records = client.get("/history").json()
@@ -56,7 +51,7 @@ def test_history_filters_and_invalid_dates():
     saved_day = datetime.fromisoformat(oldest["created_at"]).date()
     response = client.get(
         "/history",
-        params={"neighborhood": "collgcr", "start_date": saved_day, "end_date": saved_day},
+        params={"zip_code": "02118", "start_date": saved_day, "end_date": saved_day},
     )
     assert response.status_code == 200
     assert response.json() == [oldest]
@@ -66,7 +61,7 @@ def test_history_filters_and_invalid_dates():
     assert client.get(
         "/history", params={"start_date": saved_day, "end_date": previous_day},
     ).status_code == 422
-    assert client.post("/predict", json={**FEATURES, "neighborhood": "Unknown"}).status_code == 422
+    assert client.post("/predict", json={**FEATURES, "zip_code": "Unknown"}).status_code == 422
     assert client.get("/history").json() == records
 
 
