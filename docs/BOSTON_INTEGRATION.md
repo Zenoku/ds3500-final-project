@@ -39,6 +39,8 @@ For a saved-prediction comparison feature, compare the nine new `features` keys 
 
 ## Artifacts and provenance
 
+The application retains one fitted model under `model/boston/`. Shared training/serving paths live in `model/artifacts.py`; all public data-loader and preprocessing exports use the same nine-feature schema and `data/BostonHousing.csv`. Superseded root-level model files and the old Ames training script have been removed. Linear regression is evaluated as a baseline during training, but only the selected model is persisted.
+
 `model/boston/model.joblib` bundles the pipeline, ordered features, dataset and model ID. `metrics.json` contains selection results, per-type test errors, dataset checksum and counts. `model_info.json` is exported from the exact fitted artifact's pipeline and held-out data; `split_manifest.csv` makes the year/building partition auditable. A checksum mismatch prevents loading the CSV. `data/boston_snapshot.json` records the two public City of Boston ArcGIS source layers. Owners and assessment values are not included.
 
 Sale coverage: 2023-01-03 through 2025-10-30, partial 2025. Attributes: FY2026. Parcel centroids rounded to six decimals define building groups; this is a practical leakage control, not a guarantee that every physical building is perfectly identified. Earlier groups overlapping 2025 are purged; model selection uses disjoint 2023/2024 groups. Historical attribute timing and sample selection remain limitations even with these controls.

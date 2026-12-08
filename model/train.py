@@ -11,11 +11,13 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from data_pipeline.boston import (CSV_PATH, ROOT, DATASET, FEATURES, NUMERIC_FEATURES,
+from data_pipeline.boston import (CSV_PATH, DATASET, FEATURES, NUMERIC_FEATURES,
     CATEGORICAL_FEATURES, TARGET, LIMITATIONS, load_boston, building_groups)
 from person3.export import export_model_info
 
-OUTPUT = ROOT/'model/boston'
+from model.artifacts import ARTIFACT_DIR, MODEL_PATH, METRICS_PATH, REPORT_PATH, SPLIT_PATH
+
+OUTPUT = ARTIFACT_DIR
 
 
 def make_model(regressor):
@@ -77,13 +79,13 @@ def main():
         test_by_property_type={kind:evaluate(model,part) for kind,part in test.groupby('property_type')},
         limits=LIMITATIONS,split_description=description)
     OUTPUT.mkdir(parents=True,exist_ok=True)
-    joblib.dump({'model':model,'model_id':model_id,'dataset':DATASET,'features':FEATURES},OUTPUT/'model.joblib',compress=3)
-    report = export_model_info(model,test[FEATURES],test[TARGET],OUTPUT/'model_info.json',model_id=model_id,
+    joblib.dump({'model':model,'model_id':model_id,'dataset':DATASET,'features':FEATURES},MODEL_PATH,compress=3)
+    report = export_model_info(model,test[FEATURES],test[TARGET],REPORT_PATH,model_id=model_id,
         model_name=f'{best_name.replace("_"," ").title()} · log-price target',
         split_description=description,dataset=DATASET,dataset_notes=LIMITATIONS)
     for field in ['mae','rmse','r2']:
         assert np.isclose(report['metrics'][field],test_metrics[field])
-    (OUTPUT/'metrics.json').write_text(json.dumps(metrics,indent=2,allow_nan=False)+'\n')
+    METRICS_PATH.write_text(json.dumps(metrics,indent=2,allow_nan=False)+'\n')
     split = frame[['property_id','sale_date','sale_year']].copy()
     split['building_group'] = building_groups(frame)
     split['selection_split'] = 'purged'
@@ -91,7 +93,7 @@ def main():
     split.loc[val.index,'selection_split'] = 'validation'
     split.loc[test.index,'selection_split'] = 'test'
     split['in_final_fit'] = split.index.isin(refit.index)
-    split.to_csv(OUTPUT/'split_manifest.csv',index=False)
+    split.to_csv(SPLIT_PATH,index=False)
     print(f'Saved {model_id}: {test_metrics}',flush=True)
 
 

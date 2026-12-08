@@ -99,7 +99,7 @@ Public City of Boston ArcGIS sources:
 
 [prepare_boston.py](scripts/prepare_boston.py) joins records by property ID, checks types and bounds, and separates excluded or review-flagged records. The checked-in model-ready snapshot excludes pending-review records. [boston_snapshot.json](data/boston_snapshot.json) records source URLs, retrieval time, row counts and the SHA-256 checksum verified when loading `data/BostonHousing.csv`. See [Boston data preparation](docs/BOSTON_DATA.md) for collection and cleaning details.
 
-The second CSV, `data/boston_housing_model_ready.csv`, currently contains the same data and is used by the additional data-loader module. The combined app's canonical input is `data/BostonHousing.csv`.
+All public data-loader and preprocessing entry points use this same snapshot and nine-input schema, including latitude and longitude. `data/BostonHousing.csv` is the single checked-in training and application dataset.
 
 ## Active model and evaluation
 
@@ -128,7 +128,7 @@ Regenerate the **active** model, report and split manifest with:
 python -m model.train
 ```
 
-**Model artifact status:** PR #10 also adds a separately trained Boston artifact at `model/model.joblib`, with its own `model/metrics.json`. The combined API currently does **not** load those root-level artifacts. Their metrics and seven-input schema must not be substituted for the active nine-input model's report. Running the command above regenerates `model/boston/`; it does not reproduce the separate root-level artifact.
+**One model for the whole application:** training, prediction, saved-estimate replay and model insights use the artifact set above. Shared paths are defined in `model/artifacts.py`. Only the selected model is saved; linear regression remains a training-time baseline. Superseded root-level model files and the unsupported Ames training script have been removed from the active tree; their history remains in Git.
 
 The API caches the loaded model and metadata in process memory. On each load request it checks both artifact paths and modification timestamps; a changed signature reloads them. This avoids deserializing the same model for every prediction. This cache has no TTL and does not cache predictions, history or comparable-query responses.
 
@@ -158,7 +158,7 @@ Run the complete suite from the repository root:
 python -m pytest -q
 ```
 
-The latest verification on December 7, 2026 passed **48 tests**. Tests cover prediction validation, database persistence, saved-estimate comparison, data cleaning, recommendation filters and ranking, and agreement between the fitted model and its evaluation report. Database tests use temporary SQLite files.
+Tests cover prediction validation, database persistence, saved-estimate comparison, data cleaning, recommendation filters and ranking, and agreement between the fitted model and its evaluation report. [test_model_contract.py](tests/test_model_contract.py) additionally checks that public loaders retain all nine inputs, training and serving share one artifact set, and incompatible model schemas are rejected. Database tests use temporary SQLite files.
 
 For the live HTTP Streamlit smoke test, start a separate API against a temporary database, then run the UI check in another terminal:
 
@@ -194,4 +194,4 @@ This check exercises all six pages, both property types, form/map predictions an
 - `tests/`: unit and integration tests.
 - `docs/BOSTON_INTEGRATION.md`: current combined-app contract.
 
-Earlier Ames-specific standalone instructions in `docs/PERSON3.md` and `docs/PROPERTY_MAP.md` describe historical prototypes. The original Ames CSV is no longer included, and `model/train_ames.py` is an archival script whose former imports are no longer supported. Use **`main:app`**, **`app/streamlit_app.py`** and the root **`requirements.txt`** for the current application; do not mix in `requirements-person3.txt`.
+Earlier Ames-specific standalone instructions in `docs/PERSON3.md` and `docs/PROPERTY_MAP.md` describe historical prototypes. Ames data and its superseded training script are no longer included in the active project. Use **`main:app`**, **`app/streamlit_app.py`** and the root **`requirements.txt`** for the current application; do not mix in `requirements-person3.txt`.

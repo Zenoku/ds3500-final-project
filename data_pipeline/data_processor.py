@@ -1,12 +1,10 @@
+"""Compatibility entry point for the canonical nine-input Boston schema."""
 import pandas as pd
-
-TARGET = "sale_price"
-NUMERIC_FEATURES = ["living_area_sqft", "bedrooms", "full_baths", "half_baths", "year_built"]
-CATEGORICAL_FEATURES = ["zip_code", "property_type"]
-FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
+from data_pipeline.boston import (
+    TARGET, NUMERIC_FEATURES, CATEGORICAL_FEATURES, FEATURES, validate_boston,
+)
 
 
-def clean_housing(df: pd.DataFrame):
-    """Keep only the columns we use and drop rows with missing values."""
-    keep = ["property_id", "split"] + FEATURES + [TARGET]
-    return df[keep].dropna().reset_index(drop=True)
+def clean_housing(df: pd.DataFrame) -> pd.DataFrame:
+    """Validate complete Boston records; retain coordinates and provenance columns."""
+    return validate_boston(df)

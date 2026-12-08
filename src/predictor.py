@@ -1,13 +1,10 @@
 import json
 import math
-from pathlib import Path
 import joblib
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "model/boston/model.joblib"
-METRICS_PATH = ROOT / "model/boston/metrics.json"
-REPORT_PATH = ROOT / "model/boston/model_info.json"
+from model.artifacts import MODEL_PATH, METRICS_PATH, REPORT_PATH
+from data_pipeline.boston import FEATURES, DATASET
 _cache = {}
 
 class ModelNotFoundError(Exception):
@@ -21,12 +18,15 @@ def _load():
             bundle = joblib.load(MODEL_PATH)
             info = json.loads(METRICS_PATH.read_text())
             if (bundle["model_id"] != info["model_id"] or bundle["dataset"] != info["dataset"]
-                    or bundle["features"] != info["features"] or not info["model_id"].startswith("boston-")):
+                    or bundle["features"] != info["features"] or info["features"] != FEATURES
+                    or info["dataset"] != DATASET
+                    or list(bundle["model"].feature_names_in_) != FEATURES
+                    or not info["model_id"].startswith("boston-")):
                 raise ValueError("Boston model and metadata do not match.")
             _cache.clear()
             _cache.update(model=bundle["model"], info=info, signature=signature)
         return _cache["model"], _cache["info"]
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise ModelNotFoundError("Boston model unavailable or inconsistent. Run python -m model.train.") from error
 
 def get_info():
