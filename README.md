@@ -195,5 +195,3 @@ This check exercises all six pages, both property types, form/map predictions an
 - `model/train.py`, `model/boston/`: active training workflow and versioned artifacts.
 - `tests/`: unit and integration tests.
 - `docs/BOSTON_INTEGRATION.md`: current combined-app contract.
-
-Earlier Ames-specific standalone instructions in `docs/PERSON3.md` and `docs/PROPERTY_MAP.md` describe historical prototypes. Ames data and its superseded training script are no longer included in the active project. Use **`main:app`**, **`app/streamlit_app.py`** and the root **`requirements.txt`** for the current application; do not mix in `requirements-person3.txt`.

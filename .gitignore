@@ -11,9 +11,6 @@ __pycache__/
 *.sqlite3
 *.sqlite3-*
 *.db
-models/*.json
-models/*.joblib
-models/*.pkl
 data/raw/*
 !data/raw/.gitkeep
 
