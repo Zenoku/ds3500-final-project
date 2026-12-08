@@ -3,6 +3,8 @@ import pandas as pd
 import requests
 import streamlit as st
 
+from person3.design import apply_design, page_header
+
 from app.api_client import (
     delete_history_record,
     get_history,
@@ -11,7 +13,8 @@ from app.api_client import (
 )
 
 st.set_page_config(page_title="Boston · Prediction History", layout="wide")
-st.title("Prediction history")
+apply_design()
+page_header('YOUR ESTIMATES, TOGETHER', 'A second look.', 'Revisit your estimates. Compare the details. Find a different perspective.')
 
 with st.sidebar:
     st.header("Filter history")
@@ -19,11 +22,13 @@ with st.sidebar:
     start_date = st.date_input("From (UTC)", value=None)
     end_date = st.date_input("Through (UTC)", value=None)
 
-with st.form("saved_listing"):
-    record_id = st.number_input("Saved listing ID", min_value=1, step=1)
-    look_up = st.form_submit_button("Look up")
-    predict_again = st.form_submit_button("Predict again")
-    delete = st.form_submit_button("Delete record")
+with st.container(key="history_actions"):
+    with st.form("saved_listing"):
+        record_id = st.number_input("Saved listing ID", min_value=1, step=1)
+        a, b, c = st.columns(3)
+        look_up = a.form_submit_button("Look up", width="stretch")
+        predict_again = b.form_submit_button("Predict again", width="stretch")
+        delete = c.form_submit_button("Delete record", width="stretch")
 
 try:
     if look_up:
@@ -78,16 +83,21 @@ table = pd.DataFrame(
     for record in records
 )
 table["created_at"] = pd.to_datetime(table["created_at"], format="ISO8601", utc=True)
-st.dataframe(
-    table,
-    hide_index=True,
-    column_config={
-        "id": "Listing ID",
-        "created_at": "Saved at (UTC)",
-        "predicted_price": st.column_config.NumberColumn("Predicted price", format="dollar"),
-    },
-)
+with st.container(key="history_table"):
+    st.caption(f"{len(table):,} SAVED ESTIMATES")
+    st.dataframe(
+        table,
+        hide_index=True,
+        width="stretch",
+        column_order=["id", "predicted_price", "living_area_sqft", "bedrooms", "zip_code", "property_type", "created_at", "model_id"],
+        column_config={
+            "id": "Listing ID",
+            "created_at": "Saved at (UTC)",
+            "predicted_price": st.column_config.NumberColumn("Predicted price", format="dollar"),
+        },
+    )
 st.subheader("Compare saved predictions")
+st.caption("Two estimates. One clear view of what changed.")
 if len(records) < 2:
     st.caption("At least two predictions must match the current filters to compare them.")
 else:

@@ -80,11 +80,13 @@ An internet connection is needed for map tiles and imagery. Core prediction, his
 
 ## Pages and demo workflow
 
-1. **Predict Price:** choose a property type, ZIP code and recorded address. The selected parcel supplies its location and initial attributes. Edit living area, bedrooms, full/half baths or construction year, then estimate and save.
-2. **Prediction History:** view saved estimates and their model IDs, filter by ZIP/date, look up a record, predict again or delete it. Under **Compare saved predictions**, select two records; the first is the baseline and the displayed price difference is the second minus the first.
-3. **Model Insights:** inspect MAE, RMSE, R², permutation importance and the predicted-versus-actual plot exported from the exact served model. Hover over chart points and zoom/pan the prediction plot.
-4. **Comparable Homes:** query recorded sales with the same ZIP, property type and bedroom count within a chosen area tolerance.
-5. **Property Map:** select a home from the list or a map pin, inspect two similar historical sales, and zoom/pan the street-labelled map. The linked panel provides aerial imagery and Street View access. **Estimate selected home and save to history** uses that property's stored database inputs.
+Use the top navigation to move between Overview, Estimate, History, Insights, Comparables and Explore map. Overview introduces the workflow with direct links to the feature pages.
+
+1. **Estimate:** choose a property type, ZIP code and recorded address. The selected parcel supplies its location and initial attributes. Edit living area, bedrooms, full/half baths or construction year, then estimate and save.
+2. **History:** view saved estimates and their model IDs, filter by ZIP/date, look up a record, predict again or delete it. Under **Compare saved predictions**, select two records; the first is the baseline and the displayed price difference is the second minus the first.
+3. **Insights:** inspect MAE, RMSE, R², permutation importance and the predicted-versus-actual plot exported from the exact served model. Hover over chart points and zoom/pan the prediction plot.
+4. **Comparables:** query recorded sales with the same ZIP, property type and bedroom count within a chosen area tolerance.
+5. **Explore map:** select a home from the list or a map pin, inspect two similar historical sales, and zoom/pan the street-labelled map. The linked panel provides aerial imagery and Street View access. **Estimate selected home and save to history** uses that property's stored database inputs.
 
 For a short demonstration, save two estimates, compare them in history, inspect the model's error metrics, then select a home and its recommendations on the map.
 
@@ -132,7 +134,7 @@ python -m model.train
 
 **One model for the whole application:** training, prediction, saved-estimate replay and model insights use the artifact set above. Shared paths are defined in `model/artifacts.py`. Only the selected model is saved; linear regression remains a training-time baseline. Superseded root-level model files and the unsupported Ames training script have been removed from the active tree; their history remains in Git.
 
-The API caches the loaded model and metadata in process memory. On each load request it checks both artifact paths and modification timestamps; a changed signature reloads them. This avoids deserializing the same model for every prediction. This cache has no TTL and does not cache predictions, history or comparable-query responses.
+The API caches the loaded model and metadata in process memory. On each load request it checks both artifact paths and modification timestamps; a changed signature reloads them. This avoids deserializing the same model for every prediction. This server-side model cache has no TTL and does not cache predictions, history or comparable-query responses. The Streamlit interface separately caches the recorded property catalog for 300 seconds, keyed by API URL and property type, to avoid repeated full-catalog downloads when selecting homes. The UI catalog cache expires after that TTL; predictions, history and model reports remain live HTTP requests.
 
 ## API overview
 
@@ -197,3 +199,7 @@ This check exercises all six pages, both property types, form/map predictions an
 - `docs/BOSTON_INTEGRATION.md`: current combined-app contract.
 
 Earlier Ames-specific standalone instructions in `docs/PERSON3.md` and `docs/PROPERTY_MAP.md` describe historical prototypes. Ames data and its superseded training script are no longer included in the active project. Use **`main:app`**, **`app/streamlit_app.py`** and the root **`requirements.txt`** for the current application; do not mix in `requirements-person3.txt`.
+
+## Interface and motion
+
+The combined interface uses a shared light theme, top navigation, responsive layouts and CSS transitions. The Overview includes a local architectural SVG illustration, floating details and scroll-reveal feature cards; all charts and controls remain native Streamlit components. There is no scroll interception or additional animation JavaScript. Browsers without CSS scroll-timeline support show the content normally. The interface respects the operating system's reduced-motion setting and retains visible keyboard focus indicators.

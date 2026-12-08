@@ -1,11 +1,11 @@
 import requests
 import streamlit as st
 from app.api_client import API_URL
-from person3.design import apply_design, render_hero
+from person3.design import apply_design, page_header
 from person3.ui import render_model_report
 st.set_page_config(page_title='Boston · Model Insights', layout='wide')
 apply_design()
-render_hero(boston=True)
+page_header('BEHIND THE ESTIMATE', 'A clearer view of the model.', 'See what shapes a prediction, how it performs, and where its limits begin.')
 try:
     response = requests.get(API_URL+'/model-info', timeout=15)
     response.raise_for_status()

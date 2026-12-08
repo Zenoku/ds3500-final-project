@@ -141,3 +141,12 @@ def render_insights(api_url=None):
 if __name__ == "__main__":
     st.set_page_config(page_title="Ames — A clearer view of home value", page_icon="🏡", layout="wide")
     render_insights()
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def property_catalog(base_url, property_type):
+    """Cache only the immutable property catalog, never user history or predictions."""
+    response = requests.get(base_url.rstrip('/')+'/boston/properties',
+                            params={'property_type': property_type}, timeout=30)
+    response.raise_for_status()
+    return response.json()

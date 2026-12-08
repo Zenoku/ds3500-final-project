@@ -63,3 +63,26 @@ def render_hero(boston=False):
 def section_heading(number, eyebrow, title, description):
     from html import escape
     st.markdown(f'''<div class="section-intro"><span class="section-number">{escape(number)}</span><div><div class="eyebrow">{escape(eyebrow)}</div><h2>{escape(title)}</h2><p>{escape(description)}</p></div></div>''', unsafe_allow_html=True)
+
+
+def page_header(eyebrow, title, description):
+    """A consistent, compact introduction for the application's working pages."""
+    from html import escape
+    st.markdown(f'''<header class="page-heading"><div class="eyebrow">{escape(eyebrow)}</div><h1>{escape(title)}</h1><p>{escape(description)}</p></header>''', unsafe_allow_html=True)
+
+
+def home_hero():
+    svg = base64.b64encode(HOUSE.encode()).decode()
+    st.markdown(f'''<section class="boston-home" aria-label="Boston Housing Explorer">
+<div class="home-copy"><div class="home-location"><span class="signal-dot"></span> BOSTON, MASSACHUSETTS</div>
+<h1>Every home.<br>A little more<br><span class="home-accent">perspective.</span></h1>
+<p>Discover the story behind a price.<br>Explore Boston homes, with data in view.</p>
+<div class="home-meta"><span>2023–2025 recorded sales</span><span>11,358 properties</span></div></div>
+<div class="home-visual"><div class="home-glow"></div><img class="home-house" src="data:image/svg+xml;base64,{svg}" alt="Architectural house illustration">
+<div class="home-float home-float-top"><span class="signal-dot"></span> A place. A price. A perspective.</div>
+<div class="home-float home-float-bottom"><span>YOUR NEXT LOOK</span><strong>Closer to home.</strong><small>Boston housing, in context.</small></div></div>
+</section>''', unsafe_allow_html=True)
+
+
+def site_footer():
+    st.markdown('''<footer class="boston-footer"><span><strong>Boston Housing</strong> · DS3500</span><span>Historical sales. A more informed perspective.</span></footer>''', unsafe_allow_html=True)

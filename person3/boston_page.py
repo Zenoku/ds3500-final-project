@@ -1,8 +1,9 @@
 """Boston comparison preview with a linked real-imagery panel."""
 import os
+import requests
 import streamlit as st
-from person3.design import apply_design
-from person3.ui import request_data
+from person3.design import apply_design, page_header
+from person3.ui import request_data, property_catalog
 from person3.map_ui import build_deck
 from person3.street_view import render_street_view
 
@@ -21,13 +22,15 @@ def as_map_home(home):
 
 def render_boston_map(base, allow_predict=False):
     apply_design()
-    st.caption('BOSTON / HOMES IN CONTEXT')
-    st.title('A local perspective.')
-    st.write('Explore recent Boston sales. Choose a home, compare two similar properties, and take a closer look at the location.')
+    page_header('HOMES IN CONTEXT', 'A local perspective.', 'One home. Two similar sales. A closer look at the streets that connect them.')
     st.caption('2023–2025 recorded sales · Boston FY26 property attributes · Historical sales, not active listings or model predictions')
     kind_col, zip_col = st.columns(2)
     kind = kind_col.selectbox('Property type', ['CD', 'R1'], format_func=lambda v: {'CD': 'Condominium', 'R1': 'Single-family home'}[v])
-    data = request_data(base, '/boston/properties', {'property_type': kind})
+    try:
+        data = property_catalog(base, kind)
+    except requests.RequestException:
+        st.error('We could not load the property catalog. Please try again.')
+        st.stop()
     if data is None or not data['homes']:
         st.info('No Boston homes available for this property type.')
         st.stop()
@@ -53,11 +56,11 @@ def render_boston_map(base, allow_predict=False):
         st.pydeck_chart(build_deck([as_map_home(by_id[v]) for v in choices], map_result), height=520,
                         key='boston_map', selection_mode='single-object', on_select=selection_changed)
         st.caption('Drag and zoom to explore streets. Nearby pins are slightly offset for visibility; geographic coordinates are unchanged. Condo units may share a building location.')
-    with right:
+    with right, st.container(key='map_imagery'):
         render_street_view(result['selected'])
     cards = [result['selected']]+result['recommendations']
     for index, (column, home) in enumerate(zip(st.columns(len(cards)), cards)):
-        with column, st.container(border=True):
+        with column, st.container(border=True, key=f'property_card_{index}'):
             st.caption(['SELECTED HOME', 'SIMILAR HOME 01', 'SIMILAR HOME 02'][index])
             st.markdown(f"### ${home['sale_price']:,.0f}")
             st.write(home['address'])
@@ -71,8 +74,7 @@ def render_boston_map(base, allow_predict=False):
         st.caption('Conservative cleaned sample: pending review records are excluded. FY26 attributes can postdate the sale. This preview does not certify market-value estimates or arms-length transfers.')
         st.markdown('[Boston property and sales data](https://content.boston.gov/departments/assessing/property-data-and-information) · [Esri imagery source and terms](https://goto.arcgisonline.com/maps/World_Imagery)')
 
-    if allow_predict and st.button('Estimate selected home and save to history'):
-        import requests
+    if allow_predict and st.button('Estimate selected home and save to history', type='primary'):
         try:
             response = requests.post(base+f'/boston/properties/{pid}/predict', timeout=20)
             response.raise_for_status()
