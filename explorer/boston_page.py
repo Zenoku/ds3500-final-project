@@ -1,10 +1,10 @@
 """Boston comparison preview with a linked real-imagery panel."""
 import os
 import streamlit as st
-from person3.design import apply_design
-from person3.ui import request_data
-from person3.map_ui import build_deck
-from person3.street_view import render_street_view
+from explorer.design import apply_design
+from explorer.ui import request_data
+from explorer.map_ui import build_deck
+from explorer.street_view import render_street_view
 
 def selection_changed():
     event = st.session_state.get('boston_map', {})

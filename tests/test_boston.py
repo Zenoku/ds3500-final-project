@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from scripts.prepare_boston import clean
 from scripts.import_boston import import_boston
-from person3.street_view import imagery_urls
-from person3 import boston_api
+from explorer.street_view import imagery_urls
+from explorer import boston_api
 
 
 def feature(pid, **updates):

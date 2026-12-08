@@ -4,8 +4,8 @@ import json
 import sqlite3
 
 from src import database
-from person3.boston_api import build_boston_router
-from person3.schemas import ModelInfo
+from explorer.boston_api import build_boston_router
+from explorer.schemas import ModelInfo
 from src.predictor import REPORT_PATH
 from data_pipeline.boston import FEATURES
 

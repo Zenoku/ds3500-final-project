@@ -44,18 +44,18 @@ def build_deck(homes, result):
 
 
 def _handle_map_selection():
-    event = st.session_state.get("person3_street_map")
+    event = st.session_state.get("explorer_street_map")
     if not event:
         return
     selection = event.get("selection", {})
     for rows in selection.get("objects", {}).values():
         if rows and rows[0].get("source_id"):
-            st.session_state["person3_map_pending"] = rows[0]["source_id"]
+            st.session_state["explorer_map_pending"] = rows[0]["source_id"]
             return
 
 
 def render_property_map(base_url, fetch):
-    from person3.design import section_heading
+    from explorer.design import section_heading
     section_heading("01", "ONE HOME. TWO POSSIBILITIES.", "Find your point of comparison.",
                     "Choose a historical home. See two similar properties on a street map, and understand why they match.")
     data = fetch(base_url, "/properties")
@@ -66,17 +66,17 @@ def render_property_map(base_url, fetch):
         return
     homes = data["homes"]
     by_id = {h["source_id"]: h for h in homes}
-    pending = st.session_state.pop("person3_map_pending", None)
+    pending = st.session_state.pop("explorer_map_pending", None)
     if pending in by_id:
-        st.session_state["person3_map_house"] = pending
-        st.session_state["person3_map_neighborhood"] = "All neighborhoods"
+        st.session_state["explorer_map_house"] = pending
+        st.session_state["explorer_map_neighborhood"] = "All neighborhoods"
     with st.container(key="insights_map_controls"):
         filter_column, home_column = st.columns([1, 2])
-        district = filter_column.selectbox("Browse neighborhood", ["All neighborhoods"] + sorted({h["neighborhood"] for h in homes}), key="person3_map_neighborhood")
+        district = filter_column.selectbox("Browse neighborhood", ["All neighborhoods"] + sorted({h["neighborhood"] for h in homes}), key="explorer_map_neighborhood")
         choices = [h["source_id"] for h in homes if district == "All neighborhoods" or h["neighborhood"] == district]
-        if st.session_state.get("person3_map_house") not in choices:
-            st.session_state["person3_map_house"] = choices[0]
-        source_id = home_column.selectbox("Select a home — or click a point on the map", choices, key="person3_map_house",
+        if st.session_state.get("explorer_map_house") not in choices:
+            st.session_state["explorer_map_house"] = choices[0]
+        source_id = home_column.selectbox("Select a home — or click a point on the map", choices, key="explorer_map_house",
             format_func=lambda pid: f"PID {pid} · {by_id[pid]['neighborhood']} · {by_id[pid]['living_area']:,.0f} sq ft · {by_id[pid]['bedrooms']} beds · ${by_id[pid]['sale_price']:,.0f}")
     result = fetch(base_url, f"/properties/{source_id}/recommendations")
     if result is None:
@@ -84,10 +84,10 @@ def render_property_map(base_url, fetch):
     st.caption("🔵 Selected home　🟠 Similar home 1　🟣 Similar home 2　· Small dots: other historical homes. Click any marker to make it the selected home.")
     map_column, imagery_column = st.columns([2.1, 1], gap="large")
     with map_column:
-        st.pydeck_chart(build_deck(homes, result), height=440, key="person3_street_map",
+        st.pydeck_chart(build_deck(homes, result), height=440, key="explorer_street_map",
                         selection_mode="single-object", on_select=_handle_map_selection)
     with imagery_column:
-        from person3.street_view import render_street_view
+        from explorer.street_view import render_street_view
         render_street_view(result["selected"])
     st.caption("Drag to move · Scroll or pinch to zoom · Hover for home details. Nearby pins are slightly offset for visibility; coordinates are unchanged. Street names load with the online CARTO/OpenStreetMap basemap and change with zoom; they are not historical 2006–2010 street records.")
     cards = [result["selected"]] + result["recommendations"]

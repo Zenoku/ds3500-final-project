@@ -1,5 +1,5 @@
 import argparse
-from person3.database import import_ames
+from explorer.database import import_ames
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Import actual Ames sales into SQLite for comparable queries.")

@@ -4,8 +4,8 @@ from pathlib import Path
 import sqlite3
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
-from person3.database import query_comparables, list_neighborhoods
-from person3.schemas import ModelInfo, ComparableResults
+from explorer.database import query_comparables, list_neighborhoods
+from explorer.schemas import ModelInfo, ComparableResults
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ def build_insights_router(db_path, model_info_path):
             return ModelInfo.model_validate_json(Path(model_info_path).read_text(encoding="utf-8"))
         except (OSError, ValueError, ValidationError):
             logger.exception("Model evaluation report unavailable")
-            raise HTTPException(503, "Model report unavailable. Export held-out results with person3.export.export_model_info.")
+            raise HTTPException(503, "Model report unavailable. Export held-out results with explorer.export.export_model_info.")
 
     @router.get("/comparables/neighborhoods", response_model=list[str])
     def neighborhoods():

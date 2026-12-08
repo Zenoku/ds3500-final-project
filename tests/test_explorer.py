@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from person3.database import DDL, import_ames
-from person3.export import export_model_info
-from person3.router import build_insights_router
+from explorer.database import DDL, import_ames
+from explorer.export import export_model_info
+from explorer.router import build_insights_router
 
 
 @pytest.fixture

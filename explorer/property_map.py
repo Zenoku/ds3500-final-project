@@ -2,7 +2,7 @@
 import math
 import sqlite3
 from fastapi import APIRouter, HTTPException, Query
-from person3.database import connect_readonly
+from explorer.database import connect_readonly
 
 FIELDS = "h.*, l.latitude, l.longitude"
 JOIN = "comparable_homes h JOIN property_locations l ON h.source_id = l.source_id"

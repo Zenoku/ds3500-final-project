@@ -1,5 +1,5 @@
 import streamlit as st
-from person3.design import apply_design
+from explorer.design import apply_design
 st.set_page_config(page_title='Boston Housing', page_icon='🏠', layout='wide')
 apply_design()
 st.caption('DS3500 / BOSTON HOUSING')

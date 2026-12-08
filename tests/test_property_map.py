@@ -3,9 +3,9 @@ import pandas as pd
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from person3.database import DDL
-from person3.property_map import build_property_map_router, haversine_km
-from person3.map_ui import build_deck
+from explorer.database import DDL
+from explorer.property_map import build_property_map_router, haversine_km
+from explorer.map_ui import build_deck
 from scripts.import_coordinates import import_coordinates
 
 
@@ -119,8 +119,8 @@ def test_haversine_distance():
 
 def test_click_event_sets_next_selected_home(monkeypatch):
     from types import SimpleNamespace
-    import person3.map_ui as ui
-    state={"person3_street_map":{"selection":{"objects":{"property-pins":[{"source_id":"200"}]}}}}
+    import explorer.map_ui as ui
+    state={"explorer_street_map":{"selection":{"objects":{"property-pins":[{"source_id":"200"}]}}}}
     monkeypatch.setattr(ui,"st",SimpleNamespace(session_state=state))
     ui._handle_map_selection()
-    assert state["person3_map_pending"] == "200"
+    assert state["explorer_map_pending"] == "200"

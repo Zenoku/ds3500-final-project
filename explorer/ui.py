@@ -5,7 +5,7 @@ import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
-from person3.design import apply_design, render_hero, section_heading
+from explorer.design import apply_design, render_hero, section_heading
 
 
 FEATURE_LABELS = {"living_area_sqft": "Living area", "full_baths": "Full baths", "half_baths": "Half baths", "latitude": "Latitude", "longitude": "Longitude", "zip_code": "ZIP code", "property_type": "Property type", "Overall Qual": "Overall quality", "overall_quality": "Overall quality",
@@ -105,7 +105,7 @@ def render_insights(api_url=None):
         if neighborhoods:
             with st.container(key="insights_comparable_search"):
                 st.markdown('<div class="chart-eyebrow">YOUR SEARCH</div><div class="chart-title">Find a meaningful comparison.</div>', unsafe_allow_html=True)
-                with st.form("person3_comparables"):
+                with st.form("explorer_comparables"):
                     c1, c2 = st.columns(2)
                     neighborhood = c1.selectbox("Neighborhood", neighborhoods,
                         index=neighborhoods.index("NAmes") if "NAmes" in neighborhoods else 0)
@@ -134,7 +134,7 @@ def render_insights(api_url=None):
         elif neighborhoods == []:
             st.info("No comparable homes have been imported yet.")
     with map_tab:
-        from person3.map_ui import render_property_map
+        from explorer.map_ui import render_property_map
         render_property_map(base_url, request_data)
     st.markdown('<footer class="insights-footer"><span><strong>AMES / INSIGHTS</strong><br>A small study in understanding home value.</span><span>Historical Ames sales · 2006–2010<br>Educational model · Not a current-market appraisal</span></footer>', unsafe_allow_html=True)
 

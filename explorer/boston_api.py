@@ -3,8 +3,8 @@ import os
 import sqlite3
 from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException, Query
-from person3.database import connect_readonly
-from person3.property_map import haversine_km
+from explorer.database import connect_readonly
+from explorer.property_map import haversine_km
 
 DB_PATH = Path(os.environ.get('BOSTON_DB_PATH', Path(__file__).resolve().parents[1] / 'data/boston.db'))
 app = FastAPI(title='Boston housing data preview')

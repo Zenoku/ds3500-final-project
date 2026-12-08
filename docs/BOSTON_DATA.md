@@ -15,11 +15,11 @@ A standalone map preview is also available without the full app. It reads `data/
 
 ```bash
 python -m scripts.import_boston data/BostonHousing.csv
-python -m uvicorn person3.boston_api:app --host 127.0.0.1 --port 8015
+python -m uvicorn explorer.boston_api:app --host 127.0.0.1 --port 8015
 ```
 
 ```bash
-BOSTON_API_URL=http://127.0.0.1:8015 python -m streamlit run person3/boston_page.py --server.port 8515
+BOSTON_API_URL=http://127.0.0.1:8015 python -m streamlit run explorer/boston_page.py --server.port 8515
 ```
 
 On Windows PowerShell, set the variable first with `$env:BOSTON_API_URL = "http://127.0.0.1:8015"` (the default is the same address, so it can be omitted). Without the import step the API returns `503 Boston database unavailable`.
@@ -45,7 +45,7 @@ Predict actual recorded `sale_price`, not assessment. No report is fabricated fo
 
 ## Real imagery panel
 
-`person3.street_view.render_street_view` powers the imagery panel on the Property Map page. The selected home's location drives the right-hand panel.
+`explorer.street_view.render_street_view` powers the imagery panel on the Property Map page. The selected home's location drives the right-hand panel.
 
 - Aerial image: live Esri World Imagery export, with attribution. No local copy or generated facade photo is supplied. Location is the image center and imagery dates vary. [Source and terms](https://goto.arcgisonline.com/maps/World_Imagery).
 - Panorama: official Google Maps Embed Street View URL when the app's environment has `GOOGLE_MAPS_EMBED_API_KEY`; otherwise a working official keyless Maps URL opens Google Street View in another tab. The keyless link does not claim to be an inline panorama.
