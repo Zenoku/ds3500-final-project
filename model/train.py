@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from data_pipeline.boston import (CSV_PATH, DATASET, FEATURES, NUMERIC_FEATURES,
     CATEGORICAL_FEATURES, TARGET, LIMITATIONS, load_boston, building_groups)
-from person3.export import export_model_info
+from explorer.export import export_model_info
 
 from model.artifacts import ARTIFACT_DIR, MODEL_PATH, METRICS_PATH, REPORT_PATH, SPLIT_PATH
 

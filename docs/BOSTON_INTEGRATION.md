@@ -1,6 +1,6 @@
 # Boston migration contract
 
-The default API and all five feature pages now share `data/boston.db`, with `boston_homes` for historical properties and `predictions` for user estimates. Importing homes preserves predictions. Ames history in `data/ames.db` is retained separately because its input schema and model differ. Do not copy Ames prediction rows into the Boston table.
+The default API and all five feature pages now share `data/boston.db`, with `boston_homes` for historical properties and `predictions` for user estimates. Importing homes preserves predictions.
 
 ## Prediction payload
 
@@ -35,7 +35,7 @@ The default API and all five feature pages now share `data/boston.db`, with `bos
 | `GET /boston/properties/{pid}/recommendations` | Selected home and two ranked same-type homes, preferring same ZIP; actual sale price excluded from ranking |
 | `POST /boston/properties/{pid}/predict` | Read the property's model inputs directly from SQLite, predict and save history |
 
-For a saved-prediction comparison feature, compare the nine new `features` keys and show `model_id`. Old Ames `neighborhood`, `gr_liv_area`, quality and garage keys are no longer accepted by the default API. No edits have been made to teammates' fork branches.
+For a saved-prediction comparison feature, compare the nine new `features` keys and show `model_id`. Any other keys (for example the earlier prototype's `neighborhood` or `gr_liv_area`) are rejected with a 422.
 
 ## Artifacts and provenance
 

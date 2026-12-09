@@ -1,7 +1,7 @@
 import requests
 import streamlit as st
 from app.api_client import API_URL, get_predict_options, post_predict
-from person3.design import apply_design
+from explorer.design import apply_design
 
 apply_design()
 st.set_page_config(page_title="Boston · Predict Price", layout="wide")

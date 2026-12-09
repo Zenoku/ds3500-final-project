@@ -28,6 +28,6 @@ def import_boston(csv_path, db_path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('csv', type=Path)
-    parser.add_argument('--db', type=Path, default=Path('data/boston.sqlite3'))
+    parser.add_argument('--db', type=Path, default=Path('data/boston.db'))
     args = parser.parse_args()
     print(f'Imported {import_boston(args.csv, args.db)} Boston homes into {args.db}')
