@@ -43,10 +43,10 @@ def apply_design():
     st.markdown("<style>" + STYLE.read_text() + "</style>", unsafe_allow_html=True)
 
 
-def render_hero(boston=False):
-    city = "Boston, Massachusetts" if boston else "Ames, Iowa"
-    brand = "BOSTON" if boston else "AMES"
-    years = "2023–2025 sales · FY26 attributes" if boston else "2006–2010 sales"
+def render_hero():
+    city = "Boston, Massachusetts"
+    brand = "BOSTON"
+    years = "2023–2025 sales · FY26 attributes"
     svg = base64.b64encode(HOUSE.encode()).decode()
     st.markdown(f'''<div class="insights-nav"><span class="insights-brand"><span class="brand-dot"></span> {brand}<span class="brand-separator">/</span>INSIGHTS</span><span class="nav-note">A closer look at home value</span><span class="study-pill">DS3500 · Historical study</span></div>
 <section class="insights-hero" aria-label="{brand} Housing model insights">

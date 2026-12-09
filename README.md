@@ -190,7 +190,7 @@ This check exercises all six pages, both property types, form/map predictions an
 
 - `main.py`, `src/`: combined API, input validation, model loading and history storage.
 - `app/`: combined Streamlit application and feature pages.
-- `explorer/`: shared analysis, recommendation, design and imagery components, alongside earlier standalone prototypes.
+- `explorer/`: Boston property and comparable-home queries, recommendation logic, model-report routes and export, map layers, imagery panel and shared page design.
 - `data_pipeline/`, `scripts/`: data loading, validation, preparation and smoke checks.
 - `model/train.py`, `model/boston/`: active training workflow and versioned artifacts.
 - `tests/`: unit and integration tests.

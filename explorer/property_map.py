@@ -1,12 +1,11 @@
-"""SQLite-backed property selection and explainable two-home recommendations."""
+"""Explainable two-home recommendations over the stored Boston properties."""
 import math
-import sqlite3
-from fastapi import APIRouter, HTTPException, Query
 from explorer.database import connect_readonly
 
-FIELDS = "h.*, l.latitude, l.longitude"
-JOIN = "comparable_homes h JOIN property_locations l ON h.source_id = l.source_id"
-COORDINATE_NOTE = "Approximate property coordinates from AmesHousing::ames_geo, matched by PID; not surveyed locations."
+COORDINATE_NOTE = "Locations are parcel centroids from the City of Boston GIS; condo units can share a building location."
+METHOD = ("Require the same property type and prefer the same ZIP code when at least two other candidates exist there. "
+          "Rank by relative living-area difference, bedrooms, full baths, construction year and distance. "
+          "Sale price is not a ranking feature.")
 
 
 def haversine_km(a, b):
@@ -15,62 +14,29 @@ def haversine_km(a, b):
     return 6371.0088 * 2 * math.asin(min(1, math.sqrt(delta)))
 
 
-def recommend_homes(path, source_id):
+def recommend_homes(path, property_id):
+    """Selected home plus up to two similar homes. Raises KeyError for an unknown property ID."""
     with connect_readonly(path) as db:
-        selected = db.execute(f"SELECT {FIELDS} FROM {JOIN} WHERE h.source_id = ?", (source_id,)).fetchone()
-        if selected is None:
-            raise KeyError(source_id)
-        selected = dict(selected)
-        candidates = [dict(row) for row in db.execute(f"SELECT {FIELDS} FROM {JOIN} WHERE h.source_id <> ?", (source_id,))]
-    same = [home for home in candidates if home["neighborhood"] == selected["neighborhood"]]
-    pool = same if len(same) >= 2 else candidates
+        row = db.execute("SELECT * FROM boston_homes WHERE property_id=?", (property_id,)).fetchone()
+        if row is None:
+            raise KeyError(property_id)
+        selected = dict(row)
+        candidates = [dict(r) for r in db.execute(
+            "SELECT * FROM boston_homes WHERE property_id<>? AND property_type=?",
+            (property_id, selected["property_type"]))]
+    # Different units in the same building are allowed, but are explicitly labelled.
+    same_zip = [h for h in candidates if h["zip_code"] == selected["zip_code"]]
+    pool = same_zip if len(same_zip) >= 2 else candidates
     for home in pool:
-        home["distance_km"] = round(haversine_km(selected, home), 3)
-        home["area_difference_pct"] = round(100 * abs(home["living_area"] - selected["living_area"]) / selected["living_area"], 2)
-        home["similarity_score"] = (
-            abs(home["living_area"]-selected["living_area"]) / selected["living_area"]
-            + .35 * abs(home["bedrooms"]-selected["bedrooms"])
-            + .20 * abs(home["overall_quality"]-selected["overall_quality"])
-            + .10 * abs(home["year_built"]-selected["year_built"]) / 20
-            + .25 * (home["neighborhood"] != selected["neighborhood"]))
-        home["match_reason"] = (
-            f"{'Same' if home['neighborhood'] == selected['neighborhood'] else 'Different'} neighborhood; "
-            f"{home['area_difference_pct']:.1f}% living-area difference; "
-            f"{abs(home['bedrooms']-selected['bedrooms'])} bedroom difference; "
-            f"{abs(home['overall_quality']-selected['overall_quality'])} quality-level difference.")
-    pool.sort(key=lambda h: (h["similarity_score"], h["distance_km"], h["source_id"]))
+        distance = haversine_km(selected, home)
+        area_diff = abs(home["living_area_sqft"] - selected["living_area_sqft"]) / selected["living_area_sqft"]
+        bed_diff = abs(home["bedrooms"] - selected["bedrooms"])
+        home["distance_km"] = round(distance, 3)
+        home["similarity_score"] = (area_diff + .35*bed_diff
+            + .15*abs(home["full_baths"] - selected["full_baths"])
+            + .10*abs(home["year_built"] - selected["year_built"])/20 + .10*min(distance, 10))
+        home["match_reason"] = (f"Same property type; {area_diff:.0%} area difference; "
+                                f"{bed_diff} bedroom difference; {distance:.2f} km away.")
+    pool.sort(key=lambda h: (h["similarity_score"], h["property_id"]))
     return {"selected": selected, "recommendations": pool[:2],
-            "expanded_search": len(same) < 2, "coordinate_note": COORDINATE_NOTE,
-            "method": "Prefer same neighborhood when at least two other mapped homes exist. Rank by weighted differences in living area, bedrooms, quality and year built; lower is closer. Distance breaks ties. Actual sale price is not used for ranking."}
-
-
-def build_property_map_router(db_path):
-    router = APIRouter(tags=["Property recommendation map"])
-
-    @router.get("/properties")
-    def properties(neighborhood: str = Query("", max_length=40)):
-        try:
-            with connect_readonly(db_path) as db:
-                total = db.execute("SELECT COUNT(*) FROM comparable_homes").fetchone()[0]
-                mapped = db.execute(f"SELECT COUNT(*) FROM {JOIN}").fetchone()[0]
-                query, params = f"SELECT {FIELDS} FROM {JOIN}", []
-                if neighborhood:
-                    query += " WHERE h.neighborhood = ?"
-                    params.append(neighborhood)
-                homes = [dict(row) for row in db.execute(query + " ORDER BY h.source_id", params)]
-            return {"total_homes": total, "mapped_homes": mapped, "count": len(homes),
-                    "homes": homes, "coordinate_note": COORDINATE_NOTE}
-        except sqlite3.Error:
-            raise HTTPException(503, "Map data unavailable. Import comparable homes and run scripts.import_coordinates.")
-
-    @router.get("/properties/{source_id}/recommendations")
-    def recommendations(source_id: str):
-        if not source_id.isdigit() or len(source_id) > 20:
-            raise HTTPException(422, "Select a numeric Ames PID from /properties.")
-        try:
-            return recommend_homes(db_path, source_id)
-        except KeyError:
-            raise HTTPException(404, "Property not found or no matched coordinate is available.")
-        except sqlite3.Error:
-            raise HTTPException(503, "Map data unavailable. Run scripts.import_coordinates.")
-    return router
+            "expanded_search": len(same_zip) < 2, "coordinate_note": COORDINATE_NOTE, "method": METHOD}

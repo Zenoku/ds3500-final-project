@@ -3,20 +3,13 @@ import os
 import streamlit as st
 from explorer.design import apply_design
 from explorer.ui import request_data
-from explorer.map_ui import build_deck
+from explorer.map_ui import build_deck, selected_property_id
 from explorer.street_view import render_street_view
 
 def selection_changed():
-    event = st.session_state.get('boston_map', {})
-    for rows in event.get('selection', {}).get('objects', {}).values():
-        if rows:
-            st.session_state['boston_pending'] = rows[0]['source_id']
-            return
-
-
-def as_map_home(home):
-    return dict(home, source_id=home['property_id'], living_area=home['living_area_sqft'],
-                neighborhood='ZIP '+home['zip_code'])
+    pid = selected_property_id(st.session_state.get('boston_map'))
+    if pid:
+        st.session_state['boston_pending'] = pid
 
 
 def render_boston_map(base, allow_predict=False):
@@ -46,11 +39,10 @@ def render_boston_map(base, allow_predict=False):
     result = request_data(base, f'/boston/properties/{pid}/recommendations')
     if result is None:
         st.stop()
-    map_result = {'selected': as_map_home(result['selected']), 'recommendations': [as_map_home(h) for h in result['recommendations']]}
     left, right = st.columns([2.1, 1], gap='large')
     with left:
         st.caption('🔵 Selected home　🟠 Similar home 1　🟣 Similar home 2')
-        st.pydeck_chart(build_deck([as_map_home(by_id[v]) for v in choices], map_result), height=520,
+        st.pydeck_chart(build_deck([by_id[v] for v in choices], result), height=520,
                         key='boston_map', selection_mode='single-object', on_select=selection_changed)
         st.caption('Drag and zoom to explore streets. Nearby pins are slightly offset for visibility; geographic coordinates are unchanged. Condo units may share a building location.')
     with right:

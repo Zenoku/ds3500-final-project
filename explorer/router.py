@@ -1,45 +1,49 @@
-"""Mount build_insights_router(...) on the team's existing FastAPI application."""
+"""Model report and comparable-home routes, mounted on the main FastAPI application."""
 import logging
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
-from explorer.database import query_comparables, list_neighborhoods
+from explorer.database import query_comparables
 from explorer.schemas import ModelInfo, ComparableResults
 
 logger = logging.getLogger(__name__)
 
 
-def build_insights_router(db_path, model_info_path):
+def _value(setting):
+    """Settings may be fixed values or callables, so tests and config can change them at request time."""
+    return setting() if callable(setting) else setting
+
+
+def build_insights_router(db_path, report_path, served_model_id=None):
+    """`served_model_id`, when given, must return the served model's ID; a report for another model is refused."""
     router = APIRouter(tags=["Model insights & comparable homes"])
     # No response caching: fresh report and database reads on each request.
+
     @router.get("/model-info", response_model=ModelInfo)
     def model_info():
         try:
-            return ModelInfo.model_validate_json(Path(model_info_path).read_text(encoding="utf-8"))
-        except (OSError, ValueError, ValidationError):
+            report = ModelInfo.model_validate_json(Path(_value(report_path)).read_text(encoding="utf-8"))
+            if served_model_id is not None and report.model_id != served_model_id():
+                raise ValueError("Report and served model do not match")
+            return report
+        except (OSError, ValueError, ValidationError) as error:
             logger.exception("Model evaluation report unavailable")
-            raise HTTPException(503, "Model report unavailable. Export held-out results with explorer.export.export_model_info.")
-
-    @router.get("/comparables/neighborhoods", response_model=list[str])
-    def neighborhoods():
-        try:
-            return list_neighborhoods(db_path)
-        except sqlite3.Error:
-            logger.exception("Comparable data unavailable")
-            raise HTTPException(503, "Comparable data unavailable. Run scripts.import_comparables first.")
+            raise HTTPException(503, f"Model report unavailable: {error}")
 
     @router.get("/comparables", response_model=ComparableResults)
     def comparables(
-        neighborhood: str = Query(min_length=1, max_length=40),
-        living_area: float = Query(gt=0, le=10000, allow_inf_nan=False),
+        zip_code: str = Query(pattern=r"^0[0-9]{4}$"),
+        property_type: str = Query(pattern="^(CD|R1)$"),
+        living_area_sqft: float = Query(ge=200, le=15000, allow_inf_nan=False),
         bedrooms: int = Query(ge=0, le=10),
-        size_tolerance: float = Query(0.2, ge=0, le=0.5, allow_inf_nan=False),
+        size_tolerance: float = Query(0.25, ge=0, le=1, allow_inf_nan=False),
         limit: int = Query(10, ge=1, le=50),
     ):
         try:
-            return query_comparables(db_path, neighborhood, living_area, bedrooms, size_tolerance, limit)
+            return query_comparables(_value(db_path), zip_code, property_type,
+                                     living_area_sqft, bedrooms, size_tolerance, limit)
         except sqlite3.Error:
             logger.exception("Could not query comparable homes")
-            raise HTTPException(503, "Comparable data unavailable. Run scripts.import_comparables first.")
+            raise HTTPException(503, "Boston database unavailable; start the API to build it or run scripts.import_boston.")
     return router

@@ -34,24 +34,30 @@ class ModelInfo(StrictModel):
     notes: List[str]
 
 class ComparableHome(StrictModel):
-    source_id: str
-    neighborhood: str
-    living_area: float
-    bedrooms: int
-    bathrooms: int
-    year_built: int
-    overall_quality: int
+    property_id: str
+    address: str
+    zip_code: str
+    property_type: str
+    sale_date: str
     sale_year: int
     sale_price: float
+    living_area_sqft: float
+    bedrooms: int
+    full_baths: int
+    half_baths: int
+    year_built: int
+    latitude: float
+    longitude: float
     size_difference_sqft: float
 
 class ComparableResults(StrictModel):
-    neighborhood: str
-    living_area: float
+    zip_code: str
+    property_type: str
+    living_area_sqft: float
     bedrooms: int
     size_tolerance: float
     min_area: float
     max_area: float
     count: int
     homes: List[ComparableHome]
-    price_basis: str = "Actual historical sale price in USD, not a model prediction."
+    price_basis: str = "Recorded historical sale prices, not active listings or model predictions."
