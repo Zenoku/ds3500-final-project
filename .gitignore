@@ -13,7 +13,3 @@ __pycache__/
 *.db
 data/raw/*
 !data/raw/.gitkeep
-
-# Shared application SQLite files
-data/*.db
-data/coordinate_coverage.json

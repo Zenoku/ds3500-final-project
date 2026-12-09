@@ -1,0 +1,4 @@
+# The data checksum in data/boston_snapshot.json is computed on LF line endings.
+# -text stops Git from converting them (for example core.autocrlf=true on Windows).
+data/BostonHousing.csv -text
+data/boston_snapshot.json -text
