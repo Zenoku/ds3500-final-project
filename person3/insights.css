@@ -55,6 +55,9 @@
 .insight-takeaway strong {color:#2e568c;font-weight:600;}
 .stApp [data-testid="stForm"] {border:none;padding:0;}
 .stApp [data-testid="stWidgetLabel"] p {font-size:12px;color:#6e6e78;}
+/* Slider values must stay on one line above the narrow thumb. */
+.stApp [data-testid="stSliderThumbValue"] {width:max-content;min-width:max-content;}
+.stApp [data-testid="stSliderThumbValue"] p {white-space:nowrap!important;text-wrap:nowrap!important;word-break:normal;overflow-wrap:normal;}
 .stApp [data-testid="stBaseButton-primaryFormSubmit"] {background:#1671e3;color:white;border:none;border-radius:100px;padding:10px 24px;box-shadow:0 5px 15px #1671e31a;transition:transform .2s,background .2s;}
 .stApp [data-testid="stBaseButton-primaryFormSubmit"]:hover {transform:translateY(-2px);background:#0a60cc;}
 .stApp [data-testid="stDataFrame"] {border-radius:16px;overflow:hidden;}

@@ -17,7 +17,11 @@ try:
         c,d=st.columns(2)
         area=c.number_input('Living area (sq ft)',200.0,15000.0,1200.0)
         beds=d.number_input('Bedrooms',0,10,2)
-        tolerance=st.slider('Area tolerance',0.0,1.0,.25)
+        tolerance_percent=st.slider('Area tolerance (%)',0,100,25,step=1,format='%d%%',
+            help='Maximum percentage the living area can differ above or below the entered size.')
+        tolerance=tolerance_percent/100
+        st.caption(f'Matching area: {area*(1-tolerance):,.0f}–{area*(1+tolerance):,.0f} sq ft '
+                   f'(±{tolerance_percent}% of {area:,.0f} sq ft).')
     r=requests.get(API_URL+'/comparables',params=dict(zip_code=zip_code,property_type=kind,living_area_sqft=area,bedrooms=beds,size_tolerance=tolerance),timeout=15)
     r.raise_for_status()
     data=r.json()
