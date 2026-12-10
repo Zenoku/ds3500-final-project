@@ -27,7 +27,7 @@ def render_street_view(home):
     """Never manufacture a house photo or claim a panorama exists without checking it."""
     urls = imagery_urls(home['latitude'], home['longitude'], os.environ.get('GOOGLE_MAPS_EMBED_API_KEY'))
     st.markdown('#### A closer look')
-    st.caption(home.get('address') or f"PID {home.get('property_id', home.get('source_id', ''))}")
+    st.caption(home.get('address') or f"Property {home['property_id']}")
     aerial_tab, street_tab = st.tabs(['Aerial image', '360° street view'])
     with aerial_tab:
         st.image(urls['aerial'], use_container_width=True)

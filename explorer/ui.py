@@ -1,18 +1,15 @@
 """Animated analysis page. All model and comparable data comes through HTTP."""
-import os
 from html import escape
 import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
-from person3.design import apply_design, render_hero, section_heading
+from explorer.design import section_heading
 
 
-FEATURE_LABELS = {"living_area_sqft": "Living area", "full_baths": "Full baths", "half_baths": "Half baths", "latitude": "Latitude", "longitude": "Longitude", "zip_code": "ZIP code", "property_type": "Property type", "Overall Qual": "Overall quality", "overall_quality": "Overall quality",
-    "Gr Liv Area": "Living area", "living_area": "Living area", "Year Built": "Year built",
-    "year_built": "Year built", "Neighborhood": "Neighborhood", "neighborhood": "Neighborhood",
-    "Garage Cars": "Garage capacity", "garage_cars": "Garage capacity",
-    "Bedroom AbvGr": "Bedrooms", "bedrooms": "Bedrooms", "Full Bath": "Full bathrooms", "bathrooms": "Full bathrooms"}
+FEATURE_LABELS = {"living_area_sqft": "Living area", "bedrooms": "Bedrooms", "full_baths": "Full baths",
+    "half_baths": "Half baths", "year_built": "Year built", "latitude": "Latitude", "longitude": "Longitude",
+    "zip_code": "ZIP code", "property_type": "Property type"}
 
 
 def request_data(base_url, route, params=None):
@@ -87,60 +84,6 @@ def render_model_report(report):
         st.caption(f"Model ID: {report['model_id']} · {report['split_description']}")
         for note in report["notes"]:
             st.write("• " + note)
-
-
-def render_insights(api_url=None):
-    base_url = api_url or os.environ.get("API_URL", "http://127.0.0.1:8013")
-    apply_design()
-    render_hero()
-    model_tab, comparable_tab, map_tab = st.tabs(["Model insights", "Comparable homes", "Explore map"])
-    with model_tab:
-        report = request_data(base_url, "/model-info")
-        if report is not None:
-            render_model_report(report)
-    with comparable_tab:
-        section_heading("01", "A LITTLE REAL-WORLD CONTEXT", "Meet the neighbors.",
-            "Look beyond a single estimate. Find historical sales in the same neighborhood, with the same bedroom count and a similar living area.")
-        neighborhoods = request_data(base_url, "/comparables/neighborhoods")
-        if neighborhoods:
-            with st.container(key="insights_comparable_search"):
-                st.markdown('<div class="chart-eyebrow">YOUR SEARCH</div><div class="chart-title">Find a meaningful comparison.</div>', unsafe_allow_html=True)
-                with st.form("person3_comparables"):
-                    c1, c2 = st.columns(2)
-                    neighborhood = c1.selectbox("Neighborhood", neighborhoods,
-                        index=neighborhoods.index("NAmes") if "NAmes" in neighborhoods else 0)
-                    bedrooms = c1.number_input("Bedrooms above ground", min_value=0, max_value=10, value=3, step=1)
-                    area = c2.number_input("Above-ground living area (sq ft)", min_value=1, max_value=10000, value=1500, step=50)
-                    tolerance = c2.slider("Living area tolerance (%)", 0, 50, 20)
-                    limit = st.slider("Maximum comparable homes", 1, 50, 10)
-                    submitted = st.form_submit_button("Explore comparable homes →", type="primary")
-            if submitted:
-                with st.spinner("Finding similar homes…"):
-                    result = request_data(base_url, "/comparables", params={
-                        "neighborhood": neighborhood, "living_area": area, "bedrooms": bedrooms,
-                        "size_tolerance": tolerance / 100, "limit": limit})
-                if result is not None:
-                    with st.container(key="insights_results"):
-                        st.caption(f"{result['neighborhood']} · {result['bedrooms']} bedrooms · {result['min_area']:,.0f}–{result['max_area']:,.0f} sq ft")
-                        if result["homes"]:
-                            st.markdown(f'<div class="chart-title">{result["count"]} homes. More perspective.</div>', unsafe_allow_html=True)
-                            table = pd.DataFrame(result["homes"])
-                            st.dataframe(table, hide_index=True, width="stretch",
-                                column_config={"sale_price": st.column_config.NumberColumn("Actual sale price · USD", format="$%.0f"),
-                                               "living_area": "Living area · sq ft", "source_id": "Ames PID"})
-                            st.caption(result["price_basis"] + " Sorted by closest living area. Sales span different years and conditions; these records provide context, not an appraisal.")
-                        else:
-                            st.info("No homes match yet. Widen the area tolerance or try another neighborhood.")
-        elif neighborhoods == []:
-            st.info("No comparable homes have been imported yet.")
-    with map_tab:
-        from person3.map_ui import render_property_map
-        render_property_map(base_url, request_data)
-    st.markdown('<footer class="insights-footer"><span><strong>AMES / INSIGHTS</strong><br>A small study in understanding home value.</span><span>Historical Ames sales · 2006–2010<br>Educational model · Not a current-market appraisal</span></footer>', unsafe_allow_html=True)
-
-if __name__ == "__main__":
-    st.set_page_config(page_title="Ames — A clearer view of home value", page_icon="🏡", layout="wide")
-    render_insights()
 
 
 @st.cache_data(ttl=300, show_spinner=False)

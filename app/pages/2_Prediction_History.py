@@ -3,7 +3,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from person3.design import apply_design, page_header
+from explorer.design import apply_design, page_header
 
 from app.api_client import (
     delete_history_record,

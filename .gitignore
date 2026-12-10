@@ -1,6 +1,7 @@
 # Local environments and generated files
 .venv/
 venv/
+venv312/
 __pycache__/
 .pytest_cache/
 *.pyc
@@ -10,12 +11,5 @@ __pycache__/
 *.sqlite3
 *.sqlite3-*
 *.db
-models/*.json
-models/*.joblib
-models/*.pkl
 data/raw/*
 !data/raw/.gitkeep
-
-# Shared application SQLite files
-data/*.db
-data/coordinate_coverage.json

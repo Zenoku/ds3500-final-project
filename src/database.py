@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = Path(os.environ.get("BOSTON_DB_PATH", ROOT / "data/boston.db"))
 
 def build_database():
-    """Rebuild Boston homes only; prediction history is preserved. Ames DB is untouched."""
+    """Rebuild the Boston homes table from the checked-in CSV; prediction history is preserved."""
     load_boston()
     import_boston(CSV_PATH, DB_PATH)
 

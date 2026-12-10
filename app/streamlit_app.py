@@ -1,5 +1,5 @@
 import streamlit as st
-from person3.design import apply_design, home_hero, page_header, site_footer
+from explorer.design import apply_design, home_hero, page_header, site_footer
 
 st.set_page_config(page_title='Boston Housing', page_icon='🏠', layout='wide')
 apply_design()

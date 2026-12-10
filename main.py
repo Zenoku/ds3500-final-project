@@ -1,11 +1,11 @@
 from datetime import date
+import logging
 from contextlib import closing
-import json
 import sqlite3
 
 from src import database
-from person3.boston_api import build_boston_router
-from person3.schemas import ModelInfo
+from explorer.boston_api import build_boston_router
+from explorer.router import build_insights_router
 from src.predictor import REPORT_PATH
 from data_pipeline.boston import FEATURES
 
@@ -30,6 +30,9 @@ else:
     if not has_homes:
         build_database()
 initialize_history()
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("boston_api")
 
 app = FastAPI(title="Boston House Price API")
 
@@ -69,6 +72,7 @@ def _predict_and_save(features: HouseFeatures) -> PredictionResponse:
     except (ModelNotFoundError, ValueError) as error:
         raise HTTPException(503, str(error))
     save_prediction(features, price, info["model_id"])
+    logger.info("Saved estimate $%.0f in %s with model %s", price, features.zip_code, info["model_id"])
     return PredictionResponse(prediction=price, model_id=info["model_id"])
 
 
@@ -115,34 +119,17 @@ def remove_history_record(record_id: int = Path(ge=1, le=2**63 - 1)):
     return Response(status_code=204)
 
 
-# Boston map and comparables share the prediction application's SQLite database.
-app.include_router(build_boston_router(lambda: database.DB_PATH))
-
-@app.get('/model-info', response_model=ModelInfo)
-def model_info():
+def _served_model_id():
     try:
-        report = ModelInfo.model_validate(json.loads(REPORT_PATH.read_text()))
-        if report.model_id != get_info()['model_id']:
-            raise ValueError('Report and served model do not match')
-        return report
-    except (OSError, ValueError, ModelNotFoundError) as error:
-        raise HTTPException(503, str(error))
+        return get_info()['model_id']
+    except ModelNotFoundError as error:
+        raise ValueError(str(error))
 
-@app.get('/comparables')
-def comparables(zip_code: str = Query(pattern=r'^0[0-9]{4}$'),
-                property_type: str = Query(pattern='^(CD|R1)$'),
-                living_area_sqft: float = Query(ge=200, le=15000),
-                bedrooms: int = Query(ge=0, le=10),
-                size_tolerance: float = Query(.25, ge=0, le=1),
-                limit: int = Query(10, ge=1, le=50)):
-    with closing(database.get_connection()) as db:
-        homes = [dict(r) for r in db.execute(
-            'SELECT * FROM boston_homes WHERE zip_code=? AND property_type=? AND bedrooms=? '
-            'AND living_area_sqft BETWEEN ? AND ? ORDER BY ABS(living_area_sqft-?), property_id LIMIT ?',
-            (zip_code, property_type, bedrooms, living_area_sqft*(1-size_tolerance),
-             living_area_sqft*(1+size_tolerance), living_area_sqft, limit))]
-    return {'count': len(homes), 'homes': homes,
-            'price_basis': 'Recorded historical sale prices, not active listings or model predictions.'}
+
+# Boston map, model report and comparables share the prediction application's SQLite database.
+app.include_router(build_boston_router(lambda: database.DB_PATH))
+app.include_router(build_insights_router(lambda: database.DB_PATH, lambda: REPORT_PATH, _served_model_id))
+
 
 @app.post('/boston/properties/{property_id}/predict', response_model=PredictionResponse)
 def predict_property(property_id: str = Path(pattern=r'^[0-9]{10}$')):

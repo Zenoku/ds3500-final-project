@@ -1,3 +1,4 @@
+"""Model report and comparable-home routes, the Boston import, and the report export."""
 import json
 import sqlite3
 import numpy as np
@@ -7,27 +8,25 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from person3.database import DDL, import_ames
-from person3.export import export_model_info
-from person3.router import build_insights_router
+from explorer.export import export_model_info
+from explorer.router import build_insights_router
+from scripts.import_boston import import_boston
+from tests.helpers import DEFAULTS, make_homes_db, pid
 
 
 @pytest.fixture
 def resources(tmp_path):
-    db = tmp_path / "homes.sqlite3"
-    # Distinguishable boundary, mismatching neighborhood/bedroom and tied-area rows.
-    rows = [
-        ("a", "NAmes", 1200, 3, 2, 1990, 6, 2008, 150000),
-        ("b", "NAmes", 1500, 3, 2, 1995, 7, 2009, 200000),
-        ("c", "NAmes", 1800, 3, 2, 1992, 6, 2010, 210000),
-        ("d", "NAmes", 1199, 3, 2, 1990, 6, 2008, 140000),
-        ("e", "NAmes", 1801, 3, 2, 1990, 6, 2008, 230000),
-        ("f", "NAmes", 1500, 4, 2, 1990, 6, 2008, 240000),
-        ("g", "CollgCr", 1500, 3, 2, 1990, 6, 2008, 250000),
-        ("h", "NAmes", 1500, 3, 2, 1990, 6, 2008, 190000)]
-    with sqlite3.connect(db) as con:
-        con.execute(DDL)
-        con.executemany("INSERT INTO comparable_homes VALUES (?,?,?,?,?,?,?,?,?)", rows)
+    # Boundary rows, a mismatching bedroom count, a mismatching ZIP and tied-area rows.
+    db = make_homes_db(tmp_path, {
+        1: dict(living_area_sqft=1200, sale_price=150000),
+        2: dict(living_area_sqft=1500, sale_price=200000),
+        3: dict(living_area_sqft=1800, sale_price=210000),
+        4: dict(living_area_sqft=1199),
+        5: dict(living_area_sqft=1801),
+        6: dict(living_area_sqft=1500, bedrooms=3),
+        7: dict(living_area_sqft=1500, zip_code="02116"),
+        8: dict(living_area_sqft=1500, sale_price=190000),
+        9: dict(living_area_sqft=1500, property_type="R1")})
     # A genuine fitted estimator with distinct training and evaluation rows.
     train = pd.DataFrame({"area": [700, 900, 1100, 1300, 1500], "quality": [3, 5, 4, 7, 6]})
     model = LinearRegression().fit(train, train.area * 100 + train.quality * 5000)
@@ -47,40 +46,40 @@ def client(resources):
         yield c
 
 
-PARAMS = {"neighborhood": "NAmes", "living_area": 1500, "bedrooms": 3, "size_tolerance": 0.2}
+PARAMS = {"zip_code": "02114", "property_type": "CD", "living_area_sqft": 1500, "bedrooms": 2, "size_tolerance": 0.2}
 
 
 def test_comparables_filters_inclusive_boundaries_and_order(client):
     response = client.get("/comparables", params=PARAMS)
     assert response.status_code == 200
     result = response.json()
-    assert [h["source_id"] for h in result["homes"]] == ["b", "h", "a", "c"]
+    # Closest area first, ties broken by property ID; 1199 and 1801 sq ft fall outside the band.
+    assert [h["property_id"] for h in result["homes"]] == [pid(2), pid(8), pid(1), pid(3)]
     assert result["min_area"] == 1200 and result["max_area"] == 1800
     for home in result["homes"]:
-        assert home["neighborhood"] == "NAmes" and home["bedrooms"] == 3
-        assert 1200 <= home["living_area"] <= 1800
+        assert home["zip_code"] == "02114" and home["property_type"] == "CD" and home["bedrooms"] == 2
+        assert 1200 <= home["living_area_sqft"] <= 1800
     assert result["homes"][0]["sale_price"] == 200000
+    assert "not active listings" in result["price_basis"]
 
 
-def test_exact_area_limit_empty_and_safe_sql(client):
+def test_exact_area_limit_and_empty_results(client):
     exact = client.get("/comparables", params={**PARAMS, "size_tolerance": 0, "limit": 1}).json()
-    assert exact["count"] == 1 and exact["homes"][0]["source_id"] == "b"
-    for neighborhood in ["NotAPlace", "' OR 1=1 --"]:
-        result = client.get("/comparables", params={**PARAMS, "neighborhood": neighborhood})
-        assert result.status_code == 200 and result.json()["homes"] == []
+    assert exact["count"] == 1 and exact["homes"][0]["property_id"] == pid(2)
+    empty = client.get("/comparables", params={**PARAMS, "zip_code": "00000"})
+    assert empty.status_code == 200 and empty.json()["homes"] == []
 
 
-@pytest.mark.parametrize("update", [{"living_area": 0}, {"living_area": "nan"},
-    {"living_area": "inf"}, {"bedrooms": -1}, {"bedrooms": 2.5}, {"limit": 51},
-    {"limit": 0}, {"size_tolerance": -0.1}, {"size_tolerance": 0.6},
-    {"size_tolerance": "nan"}, {"neighborhood": ""}])
+@pytest.mark.parametrize("update", [{"living_area_sqft": 5}, {"living_area_sqft": "nan"},
+    {"living_area_sqft": "inf"}, {"bedrooms": -1}, {"bedrooms": 2.5}, {"limit": 51}, {"limit": 0},
+    {"size_tolerance": -0.1}, {"size_tolerance": 1.1}, {"size_tolerance": "nan"},
+    {"zip_code": "' OR 1=1 --"}, {"zip_code": "2114"}, {"property_type": "COM"}])
 def test_invalid_comparable_filters(client, update):
     assert client.get("/comparables", params={**PARAMS, **update}).status_code == 422
 
 
-def test_required_query_and_neighborhood_choices(client):
+def test_required_query_parameters(client):
     assert client.get("/comparables").status_code == 422
-    assert client.get("/comparables/neighborhoods").json() == ["CollgCr", "NAmes"]
 
 
 def test_metrics_are_from_real_held_out_predictions(client, resources):
@@ -94,6 +93,7 @@ def test_metrics_are_from_real_held_out_predictions(client, resources):
     assert [point["predicted"] for point in report["evaluation_points"]] == pytest.approx(predicted)
     assert {f["feature"] for f in report["feature_importances"]} == {"area", "quality"}
     assert all(np.isfinite(f["importance"]) for f in report["feature_importances"])
+    assert "Boston" in report["dataset"]
 
 
 def test_report_refreshes_and_corrupt_or_missing_report_is_503(client, resources):
@@ -108,49 +108,51 @@ def test_report_refreshes_and_corrupt_or_missing_report_is_503(client, resources
     assert client.get("/model-info").status_code == 503
 
 
+def test_report_for_another_model_is_refused(resources):
+    db, report, *_ = resources
+    for served, expected in [("test-linear-v1", 200), ("some-other-model", 503)]:
+        app = FastAPI()
+        app.include_router(build_insights_router(db, report, lambda served=served: served))
+        with TestClient(app) as c:
+            assert c.get("/model-info").status_code == expected
+
+
 def test_missing_database_does_not_create_file(tmp_path):
-    db = tmp_path / "absent.sqlite3"
+    db = tmp_path / "absent.db"
     app = FastAPI()
     app.include_router(build_insights_router(db, tmp_path / "absent.json"))
     with TestClient(app) as c:
         assert c.get("/comparables", params=PARAMS).status_code == 503
-        assert c.get("/comparables/neighborhoods").status_code == 503
+        assert c.get("/model-info").status_code == 503
     assert not db.exists()
 
 
-def source_csv(path, duplicate=False):
-    rows = [{"PID": "000123", "Neighborhood": "NAmes", "Gr Liv Area": 1500,
-             "Bedroom AbvGr": 3, "Full Bath": 2, "Year Built": 1995,
-             "Overall Qual": 6, "Yr Sold": 2009, "SalePrice": 200000}]
-    if duplicate:
-        rows.append(rows[0].copy())
-    pd.DataFrame(rows).to_csv(path, index=False)
-
-
-def test_import_preserves_ids_and_prediction_table_and_guards_replacement(tmp_path):
-    csv, db = tmp_path / "homes.csv", tmp_path / "shared.sqlite3"
-    source_csv(csv)
+def test_import_replaces_homes_but_preserves_other_tables(tmp_path):
+    db = make_homes_db(tmp_path, {1: {}, 2: {}})
     with sqlite3.connect(db) as con:
         con.execute("CREATE TABLE predictions (id INTEGER PRIMARY KEY, price REAL)")
         con.execute("INSERT INTO predictions VALUES (1, 123456)")
-    assert import_ames(csv, db) == 1
-    with pytest.raises(ValueError, match="already has data"):
-        import_ames(csv, db)
-    assert import_ames(csv, db, replace=True) == 1
+    make_homes_db(tmp_path, {3: {}})
     with sqlite3.connect(db) as con:
-        assert con.execute("SELECT source_id FROM comparable_homes").fetchone()[0] == "000123"
+        assert [r[0] for r in con.execute("SELECT property_id FROM boston_homes")] == [pid(3)]
         assert con.execute("SELECT price FROM predictions").fetchone()[0] == 123456
 
 
-def test_import_rejects_duplicates_without_changing_previous_data(tmp_path):
-    csv, db = tmp_path / "homes.csv", tmp_path / "shared.sqlite3"
-    source_csv(csv)
-    import_ames(csv, db)
-    source_csv(csv, duplicate=True)
-    with pytest.raises(ValueError, match="Duplicate"):
-        import_ames(csv, db, replace=True)
+def test_import_rejects_bad_input_without_changing_previous_data(tmp_path):
+    db = make_homes_db(tmp_path, {1: {}})
+    good = pd.DataFrame([dict(DEFAULTS, property_id=pid(5), address="5 Test ST")])
+    bad_frames = {
+        "unique": pd.concat([good, good]),
+        "10-digit": good.assign(property_id="123"),
+        "review": good.assign(review_flag="True"),
+        "Missing core": good.assign(bedrooms=np.nan)}
+    for match, frame in bad_frames.items():
+        csv = tmp_path / "bad.csv"
+        frame.to_csv(csv, index=False)
+        with pytest.raises(ValueError, match=match):
+            import_boston(csv, db)
     with sqlite3.connect(db) as con:
-        assert con.execute("SELECT COUNT(*) FROM comparable_homes").fetchone()[0] == 1
+        assert [r[0] for r in con.execute("SELECT property_id FROM boston_homes")] == [pid(1)]
 
 
 def test_export_rejects_misaligned_or_constant_targets(resources, tmp_path):

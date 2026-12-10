@@ -1,22 +1,30 @@
-# Boston data and linked imagery preview
+# Boston data, recommendations and imagery
 
-This work is on `feature/boston-data-streetview`, based on the existing map branch. The team's Ames API and model remain available. No Person 1 code was changed or monitored.
+This document covers how the Boston snapshot is built and checked, the property recommendation logic, and the imagery panel on the Property Map page. For the combined application's API contract and model artifacts, see [BOSTON_INTEGRATION.md](BOSTON_INTEGRATION.md). To run the full app, follow the root [README](../README.md).
 
-## Prepare a reproducible snapshot
+## Prepare a reproducible snapshot (optional)
+
+The checked-in `data/BostonHousing.csv` and `data/boston_snapshot.json` are enough to run the app. Rebuilding the snapshot downloads public City of Boston data and writes to a directory you choose. If you replace the checked-in CSV, update the checksum in `data/boston_snapshot.json` deliberately, because loading fails on a mismatch.
 
 ```bash
 python -m scripts.prepare_boston --output /absolute/path/to/boston-housing
 python -m scripts.import_boston /absolute/path/to/boston-housing/boston_housing_model_ready.csv
-python -m uvicorn person3.boston_api:app --host 127.0.0.1 --port 8015
 ```
 
-In another terminal:
+A standalone map preview is also available without the full app. It reads `data/boston.db`, which does not exist in a fresh clone (the main API creates it on first start). Create it from the checked-in CSV first, then start the property API and, in a second terminal, the page. Run all commands from the repository root with the virtual environment active:
 
 ```bash
-python -m streamlit run person3/boston_page.py --server.port 8515
+python -m scripts.import_boston data/BostonHousing.csv
+python -m uvicorn explorer.boston_api:app --host 127.0.0.1 --port 8015
 ```
 
-For the combined repository, use Python 3.12 and install `requirements.txt`. The earlier `requirements-person3.txt` pins a standalone environment and should only be installed in a separate virtual environment. Optional environment variables: `BOSTON_DB_PATH` for the separate database and `BOSTON_API_URL` for the preview backend. SQLite reads and parameterized filters drive property selection and recommendations.
+```bash
+BOSTON_API_URL=http://127.0.0.1:8015 python -m streamlit run explorer/boston_page.py --server.port 8515
+```
+
+On Windows PowerShell, set the variable first with `$env:BOSTON_API_URL = "http://127.0.0.1:8015"` (the default is the same address, so it can be omitted). Without the import step the API returns `503 Boston database unavailable`.
+
+Use Python 3.12 and the root `requirements.txt`. Optional environment variables: `BOSTON_DB_PATH` for the SQLite file (default `data/boston.db`) and `BOSTON_API_URL` for the preview page's backend. SQLite reads and parameterized filters drive property selection and recommendations.
 
 Boston API:
 
@@ -37,7 +45,7 @@ Predict actual recorded `sale_price`, not assessment. No report is fabricated fo
 
 ## Real imagery panel
 
-`person3.street_view.render_street_view` also integrates into the existing Ames map. A selected map point drives the right-hand imagery panel.
+`explorer.street_view.render_street_view` powers the imagery panel on the Property Map page. The selected home's location drives the right-hand panel.
 
 - Aerial image: live Esri World Imagery export, with attribution. No local copy or generated facade photo is supplied. Location is the image center and imagery dates vary. [Source and terms](https://goto.arcgisonline.com/maps/World_Imagery).
 - Panorama: official Google Maps Embed Street View URL when the app's environment has `GOOGLE_MAPS_EMBED_API_KEY`; otherwise a working official keyless Maps URL opens Google Street View in another tab. The keyless link does not claim to be an inline panorama.
@@ -45,4 +53,4 @@ Predict actual recorded `sale_price`, not assessment. No report is fabricated fo
 - Google may show no panorama, an adjacent street, or a different frontage; the centroid is not a camera or front-door position. Unconfigured keys, disabled API, missing coverage and quota failures are shown by the provider iframe. Do not claim end-to-end panorama validation until a configured key and actual location have been tested.
 - This is a 360-degree photo panorama integration, not a reconstructed 3D model or AI-generated real estate image.
 
-The preview does not enroll in a paid service, create API credentials, scrape listing photos, or train Person 1's replacement model.
+The imagery panel does not enroll in a paid service, create API credentials or scrape listing photos.

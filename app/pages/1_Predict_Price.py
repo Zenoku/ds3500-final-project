@@ -2,8 +2,8 @@ from html import escape
 import requests
 import streamlit as st
 from app.api_client import API_URL, get_predict_options, post_predict
-from person3.design import apply_design, page_header
-from person3.ui import property_catalog
+from explorer.design import apply_design, page_header
+from explorer.ui import property_catalog
 
 st.set_page_config(page_title='Boston · Estimate', layout='wide')
 apply_design()
