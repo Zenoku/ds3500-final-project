@@ -4,6 +4,16 @@
 
 Explore recorded Boston home sales, estimate a historical sale price, compare saved estimates, and find similar homes on an interactive map. The application combines a Streamlit interface, a FastAPI server, a trained scikit-learn model and persistent SQLite storage.
 
+## Open the application
+
+**[Open the live Boston Housing Explorer demo](https://trucks-norman-biz-partition.trycloudflare.com/)**
+
+The demo opens the updated **Overview** page with the house illustration and “Every home. A little more perspective.” heading. Use its navigation to visit Estimate, History, Insights, Comparables and Explore map. No installation or Google API key is needed to open the demo.
+
+**Availability:** this is a temporary Cloudflare Tunnel, checked on December 14, 2026. It works only while the host computer, Streamlit and FastAPI are running and connected; it is not permanent hosting. If the link is unavailable, use the [Setup and run](#setup-and-run) instructions below to run the same interface from this repository. A GitHub repository displays source code and does not itself run this Python application. `localhost` links below work only after starting the application on your own computer.
+
+For an existing checkout, pull the latest `main` and restart both application processes. In the second terminal, activate the same environment **and remain in the repository root** before starting Streamlit. Confirm you are running `app/streamlit_app.py` from this checkout, rather than an older project copy.
+
 ## How the application works
 
 ```text
@@ -60,7 +70,9 @@ Start FastAPI:
 python -m uvicorn main:app --reload
 ```
 
-In a second terminal, activate the same environment and start Streamlit:
+Wait until the API terminal displays **“Application startup complete”**. Open **http://127.0.0.1:8000/predict/options** and confirm that JSON loads; the first request may take longer while the model loads. Leave the API running.
+
+In a second terminal, change into the same repository root, activate the same environment and start Streamlit:
 
 ```bash
 python -m streamlit run app/streamlit_app.py
