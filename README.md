@@ -4,17 +4,13 @@
 
 Explore recorded Boston home sales, estimate a historical sale price, compare saved estimates, and find similar homes on an interactive map. The application combines a Streamlit interface, a FastAPI server, a trained scikit-learn model and persistent SQLite storage.
 
-## Open the application
+## Run the submitted application
 
-**[Open the live Boston Housing Explorer demo](https://trucks-norman-biz-partition.trycloudflare.com/)**
+Run this project locally using the [Setup and run](#setup-and-run) instructions below. Start **both FastAPI and Streamlit** from this repository's root using the same Python environment. The checked-in data and model are sufficient; no cloud account, paid hosting or Google API key is required for the core application.
 
-The demo opens the updated **Overview** page with the house illustration and “Every home. A little more perspective.” heading. Use its navigation to visit Estimate, History, Insights, Comparables and Explore map. No installation or Google API key is needed to open the demo.
+The default start page is **Overview**, with the local house illustration and “Every home. A little more perspective.” heading. Its navigation opens Estimate, History, Insights, Comparables and Explore map. `localhost` links refer to the computer running the application, and become available after starting the processes below.
 
-**Availability:** this is a temporary Cloudflare Tunnel, checked on December 14, 2026. It works only while the host computer, Streamlit and FastAPI are running and connected; it is not permanent hosting. If the link is unavailable, use the [Setup and run](#setup-and-run) instructions below to run the same interface from this repository. A GitHub repository displays source code and does not itself run this Python application. `localhost` links below work only after starting the application on your own computer.
-
-For hosting independent of a developer’s computer, the repository includes a [Render deployment configuration](docs/DEPLOYMENT.md) with a supervised API/UI launcher and persistent SQLite storage. Cloud provisioning requires the account owner to sign in and approve paid resources; the temporary link above has not yet been replaced by a verified cloud URL.
-
-For an existing checkout, pull the latest `main` and restart both application processes. In the second terminal, activate the same environment **and remain in the repository root** before starting Streamlit. Confirm you are running `app/streamlit_app.py` from this checkout, rather than an older project copy.
+For an existing checkout, pull the latest `main` and restart both processes. Make sure you start `app/streamlit_app.py` from this checkout rather than an older project copy.
 
 ## How the application works
 
