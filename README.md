@@ -12,6 +12,8 @@ The demo opens the updated **Overview** page with the house illustration and “
 
 **Availability:** this is a temporary Cloudflare Tunnel, checked on December 14, 2026. It works only while the host computer, Streamlit and FastAPI are running and connected; it is not permanent hosting. If the link is unavailable, use the [Setup and run](#setup-and-run) instructions below to run the same interface from this repository. A GitHub repository displays source code and does not itself run this Python application. `localhost` links below work only after starting the application on your own computer.
 
+For hosting independent of a developer’s computer, the repository includes a [Render deployment configuration](docs/DEPLOYMENT.md) with a supervised API/UI launcher and persistent SQLite storage. Cloud provisioning requires the account owner to sign in and approve paid resources; the temporary link above has not yet been replaced by a verified cloud URL.
+
 For an existing checkout, pull the latest `main` and restart both application processes. In the second terminal, activate the same environment **and remain in the repository root** before starting Streamlit. Confirm you are running `app/streamlit_app.py` from this checkout, rather than an older project copy.
 
 ## How the application works

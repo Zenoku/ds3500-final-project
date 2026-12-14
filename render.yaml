@@ -1,0 +1,32 @@
+# Creating this Blueprint provisions PAID compute and a persistent disk.
+# Review the Render cost estimate before confirming deployment.
+services:
+  - type: web
+    name: ds3500-boston-housing
+    runtime: python
+    repo: https://github.com/Zenoku/ds3500-final-project
+    branch: main
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m scripts.serve_cloud
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: "off"
+    disk:
+      name: prediction-history
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: BOSTON_DB_PATH
+        value: /var/data/boston.db
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
